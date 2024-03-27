@@ -7,6 +7,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"math/rand"
 	"mockServer/db"
+	"net/url"
 	"time"
 )
 
@@ -27,10 +28,11 @@ func RandStringRunes(n int) string {
 	return string(b)
 }
 
-func SaveMsg(cId string, url string, fromClient bool, msg map[string]interface{}) {
+func SaveMsg(cId string, url *url.URL, fromClient bool, msg map[string]interface{}) {
+	sUrl := url.String()
 	err := db.Conn.Create(&db.WsMessage{
 		ConnId:     &cId,
-		Url:        &url,
+		Url:        &sUrl,
 		FromClient: &fromClient,
 		WsMessage:  &msg,
 	}).Error
@@ -43,11 +45,17 @@ func SaveMsg(cId string, url string, fromClient bool, msg map[string]interface{}
 func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 	return func(c echo.Context) error {
 		var (
-			cId       = RandStringRunes(24)
-			err       error
-			url       = c.Request().URL.String()
-			client, _ = NewWsClient(remoteAddress)
+			cId    = RandStringRunes(24)
+			err    error
+			oUrl   *url.URL
+			client *WsClient
 		)
+		oUrl, err = CreateUrl(remoteAddress, c.Request().URL)
+		client, err = NewWsClient(oUrl.String())
+		if err != nil {
+			c.Logger().Error("ws client connect to target server failed, ", err)
+			return err
+		}
 		fmt.Printf("ws conn %s init \n", cId)
 
 		ws, err := up.Upgrade(c.Response(), c.Request(), nil)
@@ -56,7 +64,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			return err
 		}
 
-		SaveMsg(cId, url, true, map[string]interface{}{
+		SaveMsg(cId, oUrl, true, map[string]interface{}{
 			"message": "hello",
 		})
 
@@ -94,7 +102,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 					c.Logger().Error(bMsg)
 					c.Logger().Error(err)
 				} else {
-					SaveMsg(cId, url, false, msg)
+					SaveMsg(cId, oUrl, false, msg)
 					err = ws.WriteMessage(websocket.TextMessage, bMsg)
 					if err != nil {
 						c.Logger().Error(err)
@@ -120,7 +128,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 				if err != nil {
 					c.Logger().Error(err)
 				} else {
-					SaveMsg(cId, url, true, msg)
+					SaveMsg(cId, oUrl, true, msg)
 				}
 			}
 			client.WriteChannel <- bMsg

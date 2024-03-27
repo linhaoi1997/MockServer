@@ -14,12 +14,12 @@ type WsClient struct {
 }
 
 func NewWsClient(url string) (*WsClient, error) {
-	log.Printf("new client init to  : %s \n", url)
+	log.Printf("new client init to %s \n", url)
 	c, _, err := websocket.DefaultDialer.Dial(url, nil)
 	readChannel := make(chan []byte)
 	writeChannel := make(chan []byte)
 	if err != nil {
-		log.Fatal("dial:", err)
+		log.Println("dial:", err)
 		return &WsClient{}, err
 	}
 

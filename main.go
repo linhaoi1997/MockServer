@@ -28,6 +28,7 @@ func main() {
 	config := handle_func.NewMockConfig()
 
 	config.AddWs(e, "GET", "/ws/*", "wss://wspap.okx.com")
+	//config.AddWs(e, "GET", "/ws/*", "wss://ws.okx.com:8443")
 	config.AddHttp(e, "GET", "/api/v5/*", "https://www.okx.com")
 
 	data, err := json.MarshalIndent(e.Routes(), "", "  ")

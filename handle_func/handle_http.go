@@ -29,7 +29,7 @@ func saveHttpRequest(req *http.Request, resp *http.Response, rBody *string, sBod
 	return err
 }
 
-func createUrl(originUrl string, copyUrl *url.URL) (*url.URL, error) {
+func CreateUrl(originUrl string, copyUrl *url.URL) (*url.URL, error) {
 	rUrl, err := url.Parse(originUrl)
 	if err != nil {
 		return rUrl, err
@@ -51,7 +51,7 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 		rBytes, sBytes []byte
 		rBody, sBody   string
 	)
-	httpUrl, e := createUrl(remoteAddress, c.Request().URL)
+	httpUrl, e := CreateUrl(remoteAddress, c.Request().URL)
 	if e != nil {
 		c.Logger().Error(e)
 		return resp, sBody, err
