@@ -27,8 +27,8 @@ func main() {
 	//})
 	config := handle_func.NewMockConfig()
 
-	config.AddWs(e, "GET", "/v5/public/spot", "wss://stream-testnet.bybit.com/v5/public/spot")
-	config.AddHttp(e, "GET", "/v5/market/time", "https://api-testnet.bybit.com")
+	config.AddWs(e, "GET", "/ws/*", "wss://wspap.okx.com")
+	config.AddHttp(e, "GET", "/api/v5/*", "https://www.okx.com")
 
 	data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	if err != nil {
