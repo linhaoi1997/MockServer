@@ -27,14 +27,14 @@ func main() {
 	//})
 	config := handle_func.NewMockConfig()
 
-	config.AddWs(e, "GET", "/ws/*", "wss://wspap.okx.com")
+	config.AddWs(e, "GET", "/v5/private", "wss://stream-testnet.bybit.com")
 	//config.AddWs(e, "GET", "/ws/*", "wss://ws.okx.com:8443")
-	config.AddHttp(e, "GET", "/api/v5/*", "https://www.okx.com")
+	config.AddHttp(e, "GET", "/v5/*", "https://api-testnet.bybit.com")
 
 	data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	if err != nil {
 		panic(err)
 	}
 	fmt.Printf("%s", data)
-	e.Logger.Fatal(e.Start("127.0.0.1:1323"))
+	e.Logger.Fatal(e.Start("0.0.0.0:1323"))
 }
