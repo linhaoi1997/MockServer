@@ -1,0 +1,126 @@
+package handle_func
+
+import (
+	"bytes"
+	"github.com/labstack/echo/v4"
+	"io"
+	"mockServer/db"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+//var HttpUrl = "https://api-testnet.bybit.com"
+
+func saveHttpRequest(req *http.Request, resp *http.Response, rBody *string, sBody *string) error {
+	var (
+		uri    = req.URL.String()
+		method = req.Method
+	)
+	err := db.Conn.Create(&db.HttpRequest{
+		Url:             &uri,
+		Method:          &method,
+		RequestHeaders:  &req.Header,
+		RequestBody:     rBody,
+		StatusCode:      &resp.StatusCode,
+		ResponseHeaders: &resp.Header,
+		ResponseBody:    sBody,
+	}).Error
+	return err
+}
+
+func createUrl(originUrl string, copyUrl *url.URL) (*url.URL, error) {
+	rUrl, err := url.Parse(originUrl)
+	if err != nil {
+		return rUrl, err
+	}
+	rUrl.Path = copyUrl.Path
+	rUrl.RawQuery = copyUrl.RawQuery
+	rUrl.Fragment = copyUrl.Fragment
+	return rUrl, nil
+}
+
+func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, error) {
+	var (
+		req    *http.Request
+		resp   *http.Response
+		err    error
+		client = &http.Client{
+			Timeout: time.Second * 5,
+		}
+		rBytes, sBytes []byte
+		rBody, sBody   string
+	)
+	httpUrl, e := createUrl(remoteAddress, c.Request().URL)
+	if e != nil {
+		c.Logger().Error(e)
+		return resp, sBody, err
+	}
+	c.Logger().Infof("http proxy request to %s start", remoteAddress)
+
+	// read request body
+	rBytes, err = io.ReadAll(c.Request().Body)
+	if err != nil {
+		c.Logger().Error("read http body failed err:", err)
+		return resp, sBody, err
+	}
+	rBody = string(rBytes)
+
+	// prepare send request
+	req, err = http.NewRequest(c.Request().Method, httpUrl.String(), bytes.NewBuffer(rBytes))
+	if err != nil {
+		c.Logger().Error("prepare send http failed err:", err)
+		return resp, sBody, err
+	}
+
+	// proxy header
+	for k, v := range c.Request().Header {
+		if len(v) > 0 {
+			req.Header.Set(k, v[0])
+		}
+	}
+
+	// send http request
+	resp, err = client.Do(req)
+	if err != nil {
+		c.Logger().Error("send http failed err:", err)
+		return resp, sBody, err
+	}
+
+	c.Logger().Infof("http proxy request to %s end", remoteAddress)
+
+	// read body
+	sBytes, err = io.ReadAll(resp.Body)
+	if err != nil {
+		c.Logger().Error("response read failed err:", err)
+		return resp, sBody, err
+	}
+	sBody = string(sBytes)
+
+	// use proxy resp header as user resp header
+	for k, v := range resp.Header {
+		if len(v) > 0 {
+			c.Response().Header().Set(k, v[0])
+		}
+	}
+
+	err = saveHttpRequest(req, resp, &rBody, &sBody)
+	return resp, sBody, err
+}
+
+func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
+	return func(c echo.Context) error {
+		resp, sBody, err := makeRequest(c, remoteAddress)
+		if err != nil {
+			return err
+		}
+
+		c.Logger().Info("resp body", sBody)
+
+		//c.Response().Header().Set("Transfer-Encoding", "chunked")
+		//c.Response().Header().Del("content-length")
+
+		return c.String(resp.StatusCode, sBody)
+	}
+
+}

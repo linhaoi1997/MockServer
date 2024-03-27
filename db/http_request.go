@@ -1,0 +1,20 @@
+package db
+
+import (
+	"gorm.io/gorm"
+	"net/http"
+	"time"
+)
+
+type HttpRequest struct {
+	gorm.Model
+	Id              *uint64      `gorm:"column:id;autoIncrement;uniqueIndex"`
+	Url             *string      `gorm:"index"`
+	Method          *string      `gorm:"index"`
+	RequestHeaders  *http.Header `gorm:"serializer:json"`
+	RequestBody     *string      `gorm:"serializer:json"`
+	StatusCode      *int
+	ResponseHeaders *http.Header `gorm:"serializer:json"`
+	ResponseBody    *string      `gorm:"serializer:json"`
+	CreatedAt       *time.Time
+}
