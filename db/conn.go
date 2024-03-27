@@ -1,15 +1,18 @@
 package db
 
 import (
+	"fmt"
 	"github.com/labstack/gommon/log"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"os"
 )
 
 func sqliteConn() *gorm.DB {
 	var err error
 	var db *gorm.DB
-	db, err = gorm.Open(sqlite.Open("/Users/sh00110ml/GolandProjects/mockServer/test.db"), &gorm.Config{})
+	pwd, _ := os.Getwd()
+	db, err = gorm.Open(sqlite.Open(fmt.Sprintf("%s/test.db", pwd)), &gorm.Config{})
 	if err != nil {
 		panic("failed to connect database")
 	}
