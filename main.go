@@ -29,8 +29,8 @@ func main() {
 
 	config.AddWs(e, "GET", "/v5/private", "wss://stream-testnet.bybit.com")
 	//config.AddWs(e, "GET", "/ws/*", "wss://ws.okx.com:8443")
-	config.AddHttp(e, "GET", "/v5/*", "https://api-testnet.bybit.com")
-	config.AddHttp(e, "POST", "/v5/*", "https://api-testnet.bybit.com")
+	config.AddHttp(e, "GET", "/*", "https://api-testnet.bybit.com")
+	config.AddHttp(e, "POST", "/*", "https://api-testnet.bybit.com")
 
 	data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	if err != nil {
