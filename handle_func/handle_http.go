@@ -15,10 +15,14 @@ import (
 func saveHttpRequest(req *http.Request, resp *http.Response, rBody *string, sBody *string) error {
 	var (
 		uri    = req.URL.String()
+		path   = req.URL.Path
+		host   = req.URL.Host
 		method = req.Method
 	)
 	err := db.Conn.Create(&db.HttpRequest{
 		Url:             &uri,
+		Path:            &path,
+		Host:            &host,
 		Method:          &method,
 		RequestHeaders:  &req.Header,
 		RequestBody:     rBody,

@@ -10,6 +10,8 @@ type HttpRequest struct {
 	gorm.Model
 	Id              *uint64      `gorm:"column:id;autoIncrement;uniqueIndex"`
 	Url             *string      `gorm:"index"`
+	Host            *string      `gorm:"index"`
+	Path            *string      `gorm:"index"`
 	Method          *string      `gorm:"index"`
 	RequestHeaders  *http.Header `gorm:"serializer:json"`
 	RequestBody     *string      `gorm:"serializer:json"`

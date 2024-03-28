@@ -1,7 +1,6 @@
 package handle_func
 
 import (
-	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 	"mockServer/db"
 )
@@ -13,14 +12,14 @@ type MockConfig struct {
 	HttpAddressMap map[string]string
 }
 
+// AddConfig is the entrance of all set route config
 func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
-	validate := validator.New()
-	err := validate.Struct(r)
+	err := r.Validate()
 	if err != nil {
 		return err
 	}
 
-	if r.Mode == "Transmit" {
+	if r.Mode == db.Transmit {
 		if r.Proto == "HTTP" {
 			l.AddHttp(e, r.Method, r.LocalPath, r.RemoteAddress)
 		} else if r.Proto == "WS" {
@@ -32,23 +31,26 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 	return err
 }
 
+// AddHttp add http transmit route
 func (l *MockConfig) AddHttp(e *echo.Echo, method, localPath string, remoteAddress string) {
 	l.HttpAddressMap[method+localPath] = remoteAddress
 	e.Add(method, localPath, MakeHttpTransmit(remoteAddress))
 }
 
+// AddWs add ws transmit route
 func (l *MockConfig) AddWs(e *echo.Echo, method, localPath string, remoteAddress string) {
 	l.WsAddressMap[method+localPath] = remoteAddress
 	e.Add(method, localPath, MakeWebSocketTransmit(remoteAddress))
 }
 
-func NewMockConfig() MockConfig {
+func NewMockConfig() MockConfig { //constructor
 	return MockConfig{
 		WsAddressMap:   make(map[string]string),
 		HttpAddressMap: make(map[string]string),
 	}
 }
 
+// MakeProxy gen the func that echo use to handle the proxy
 func MakeProxy(r MockConfig, e *echo.Echo) func(c echo.Context) error {
 
 	return func(c echo.Context) error {
