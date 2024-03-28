@@ -1,13 +1,9 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
-
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/gommon/log"
-
 	"mockServer/handle_func"
 )
 
@@ -26,16 +22,17 @@ func main() {
 	//	}
 	//})
 	config := handle_func.NewMockConfig()
+	//config.AddWs(e, "GET", "/v5/private", "wss://stream-testnet.bybit.com")
+	//config.AddHttp(e, "GET", "/*", "https://api-testnet.bybit.com")
+	//config.AddHttp(e, "POST", "/*", "https://api-testnet.bybit.com")
 
-	config.AddWs(e, "GET", "/v5/private", "wss://stream-testnet.bybit.com")
-	//config.AddWs(e, "GET", "/ws/*", "wss://ws.okx.com:8443")
-	config.AddHttp(e, "GET", "/*", "https://api-testnet.bybit.com")
-	config.AddHttp(e, "POST", "/*", "https://api-testnet.bybit.com")
+	e.POST("/proxy", handle_func.MakeProxy(config, e))
 
-	data, err := json.MarshalIndent(e.Routes(), "", "  ")
-	if err != nil {
-		panic(err)
-	}
-	fmt.Printf("%s", data)
-	e.Logger.Fatal(e.Start("0.0.0.0:1323"))
+	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
+	//if err != nil {
+	//	panic(err)
+	//}
+	//fmt.Printf("%s", data)
+	//e.Logger.Fatal(e.Start("0.0.0.0:1323"))
+	e.Logger.Fatal(e.Start("127.0.0.1:1323"))
 }

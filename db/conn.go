@@ -18,7 +18,7 @@ func sqliteConn() *gorm.DB {
 	}
 
 	// Migrate the schema
-	err = db.AutoMigrate(&HttpRequest{}, &WsMessage{})
+	err = db.AutoMigrate(&HttpRequest{}, &WsMessage{}, &RequestConfigBody{})
 	if err != nil {
 		log.Errorf("failed to migrate: %s", err)
 		panic(err)
