@@ -25,6 +25,8 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 		} else if r.Proto == "WS" {
 			l.AddWs(e, r.Method, r.LocalPath, r.RemoteAddress)
 		}
+	} else if r.Mode == db.ReplaceFromHistory {
+		e.Add(r.Method, r.LocalPath, MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, r.Params))
 	}
 
 	err = db.Conn.Create(r).Error

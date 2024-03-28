@@ -40,6 +40,8 @@ func TestGetAllHttpRequest(t *testing.T) {
 	for i, req := range httpRequests {
 		fmt.Println(
 			i, *req.Url,
+			//i, *req.Path,
+			//i, *req.Host,
 			*req.Method,
 			*req.RequestHeaders,
 			*req.RequestBody,
@@ -47,5 +49,22 @@ func TestGetAllHttpRequest(t *testing.T) {
 			*req.ResponseHeaders,
 			*req.ResponseBody,
 		)
+		if req.Path != nil {
+			fmt.Println(i, *req.Path)
+		}
+		if req.Host != nil {
+			fmt.Println(i, *req.Host)
+		}
 	}
+}
+
+func TestGetHttpRequestMethod(t *testing.T) {
+	result := new(db.HttpRequest)
+	err := db.Conn.Model(&db.HttpRequest{}).
+		Where("host = ? and path = ?", "https://api-testnet.bybit.com", "/v5/market/time").Last(&result).Error
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	fmt.Println(result)
 }

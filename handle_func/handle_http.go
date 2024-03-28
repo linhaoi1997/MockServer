@@ -3,6 +3,7 @@ package handle_func
 import (
 	"bytes"
 	"github.com/labstack/echo/v4"
+	"github.com/tidwall/sjson"
 	"io"
 	"mockServer/db"
 	"net/http"
@@ -125,6 +126,38 @@ func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
 		//c.Response().Header().Del("content-length")
 
 		return c.String(resp.StatusCode, sBody)
+	}
+
+}
+
+// MakeHttpReplaceFromHistory single req replace the resp
+func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceParams *map[string]string) func(echo.Context) error {
+	return func(c echo.Context) error {
+		result := new(db.HttpRequest)
+
+		uri, err := url.Parse(remoteAddress)
+		if err != nil {
+			return err
+		}
+
+		err = db.Conn.Model(&db.HttpRequest{}).
+			Where("host = ? and path = ?", uri.Host, localPath).Last(&result).Error
+
+		if err != nil {
+			return err
+		}
+
+		c.Logger().Info("history resp body", result.ResponseBody)
+		c.Logger().Info("replace config", *replaceParams)
+
+		body := *result.ResponseBody
+		if replaceParams != nil {
+			for k, v := range *replaceParams {
+				body, _ = sjson.Set(body, k, v)
+			}
+		}
+
+		return c.String(*result.StatusCode, body)
 	}
 
 }

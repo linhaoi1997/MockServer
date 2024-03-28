@@ -17,6 +17,6 @@ type HttpRequest struct {
 	RequestBody     *string      `gorm:"serializer:json"`
 	StatusCode      *int
 	ResponseHeaders *http.Header `gorm:"serializer:json"`
-	ResponseBody    *string      `gorm:"serializer:json"`
+	ResponseBody    *string
 	CreatedAt       *time.Time
 }
