@@ -11,8 +11,6 @@ import (
 	"time"
 )
 
-//var HttpUrl = "https://api-testnet.bybit.com"
-
 func saveHttpRequest(req *http.Request, resp *http.Response, rBody *string, sBody *string) error {
 	var (
 		uri    = req.URL.String()
@@ -115,6 +113,7 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 
 func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
 	return func(c echo.Context) error {
+		c.Logger().Info("transmit start")
 		resp, sBody, err := makeRequest(c, remoteAddress)
 		if err != nil {
 			return err

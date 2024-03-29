@@ -22,10 +22,8 @@ func main() {
 	//	}
 	//})
 	config := handle_func.NewMockConfig()
-	//config.AddWs(e, "GET", "/v5/private", "wss://stream-testnet.bybit.com")
-	//config.AddHttp(e, "GET", "/*", "https://api-testnet.bybit.com")
-	//config.AddHttp(e, "POST", "/*", "https://api-testnet.bybit.com")
 
+	e.GET("/proxy", handle_func.GetProxy)
 	e.POST("/proxy", handle_func.MakeProxy(config, e))
 
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
