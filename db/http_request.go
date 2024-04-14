@@ -1,6 +1,8 @@
 package db
 
 import (
+	"encoding/json"
+	"fmt"
 	"gorm.io/gorm"
 	"net/http"
 	"time"
@@ -8,7 +10,7 @@ import (
 
 type HttpRequest struct {
 	gorm.Model
-	Id              *uint64      `gorm:"column:id;autoIncrement;uniqueIndex"`
+	ID              *uint64      `gorm:"column:id;autoIncrement;uniqueIndex"`
 	Url             *string      `gorm:"index"`
 	Host            *string      `gorm:"index"`
 	Path            *string      `gorm:"index"`
@@ -18,5 +20,13 @@ type HttpRequest struct {
 	StatusCode      *int
 	ResponseHeaders *http.Header `gorm:"serializer:json"`
 	ResponseBody    *string
+	RelatedWsUrl    *string
+	Mark            *string `gorm:"index"`
 	CreatedAt       *time.Time
+}
+
+func (request *HttpRequest) Print() {
+	res, _ := json.Marshal(request)
+
+	fmt.Println(string(res))
 }

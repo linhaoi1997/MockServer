@@ -37,34 +37,27 @@ func TestGetAllHttpRequest(t *testing.T) {
 	fmt.Println("test start")
 	var httpRequests []db.HttpRequest
 	db.Conn.Find(&httpRequests)
-	for i, req := range httpRequests {
-		fmt.Println(
-			i, *req.Url,
-			//i, *req.Path,
-			//i, *req.Host,
-			*req.Method,
-			*req.RequestHeaders,
-			*req.RequestBody,
-			*req.StatusCode,
-			*req.ResponseHeaders,
-			*req.ResponseBody,
-		)
-		if req.Path != nil {
-			fmt.Println(i, *req.Path)
-		}
-		if req.Host != nil {
-			fmt.Println(i, *req.Host)
-		}
+	for _, req := range httpRequests {
+		req.Print()
 	}
 }
 
 func TestGetHttpRequestMethod(t *testing.T) {
 	result := new(db.HttpRequest)
 	err := db.Conn.Model(&db.HttpRequest{}).
-		Where("host = ? and path = ?", "https://api-testnet.bybit.com", "/v5/market/time").Last(&result).Error
+		Where("host = ? and path = ?", "api-testnet.bybit.com", "/v5/market/time").Last(&result).Error
 	if err != nil {
 		fmt.Println(err)
 	}
 
-	fmt.Println(result)
+	result.Print()
+}
+
+func TestGetAllWsMessages(t *testing.T) {
+	fmt.Println("test start")
+	var httpRequests []db.WsMessage
+	db.Conn.Find(&httpRequests)
+	for _, req := range httpRequests {
+		req.Print()
+	}
 }

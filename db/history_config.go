@@ -14,7 +14,7 @@ const (
 
 type RequestConfigBody struct {
 	gorm.Model
-	Id            *uint64                 `gorm:"column:id;autoIncrement;uniqueIndex"`
+	ID            *uint64                 `gorm:"column:id;autoIncrement;uniqueIndex"`
 	Proto         string                  `gorm:"index" json:"proto" validate:"required,oneof=HTTP WS"`
 	Method        string                  `gorm:"index" json:"method" validate:"required,oneof=GET POST PUT DELETE HEAD"`
 	LocalPath     string                  `gorm:"index" json:"local_path" validate:"required"`

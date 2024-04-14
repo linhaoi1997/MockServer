@@ -4,6 +4,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/gommon/log"
+	"mockServer/controller"
 	"mockServer/handle_func"
 )
 
@@ -23,8 +24,11 @@ func main() {
 	//})
 	config := handle_func.NewMockConfig()
 
-	e.GET("/proxy", handle_func.GetProxy)
-	e.POST("/proxy", handle_func.MakeProxy(config, e))
+	e.GET("/proxy", handle_func.GetProxy)              // get current proxy rules
+	e.POST("/proxy", handle_func.MakeProxy(config, e)) // add current proxy rules
+
+	e.GET("/proxy/mark", controller.GetMark)
+	e.POST("/proxy/mark", controller.Mark)
 
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	//if err != nil {

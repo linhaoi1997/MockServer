@@ -83,7 +83,7 @@ func GetProxy(c echo.Context) error {
 	result := make(map[string]*RequestConfigBodyDTO)
 	for k, v := range MockConfigs {
 		result[k] = &RequestConfigBodyDTO{
-			Id:            v.Id,
+			Id:            v.ID,
 			Proto:         v.Proto,
 			RemoteAddress: v.RemoteAddress,
 			Mode:          v.Mode,
