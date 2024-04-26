@@ -16,6 +16,7 @@ type RequestMarkBody struct {
 	HttpId       int    `json:"http_id" validate:"required_if=Proto HTTP"`
 	MessageIds   []int  `json:"message_ids"`
 	RelatedWsUrl string `json:"related_ws_url"`
+	KeyWord      string `json:"key_word"`
 }
 
 func (r *RequestMarkBody) Validate() error {
@@ -57,6 +58,12 @@ func Mark(c echo.Context) error {
 
 		for _, result := range *results {
 			result.Mark = &rb.Mark
+			if &rb.RelatedWsUrl != nil {
+				result.RelatedWsUrl = &rb.RelatedWsUrl
+			}
+			if &rb.KeyWord != nil && *result.FromClient == true {
+				result.KeyWord = &rb.KeyWord
+			}
 		}
 
 		db.Conn.Save(results)

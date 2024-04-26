@@ -30,6 +30,9 @@ func main() {
 	e.GET("/proxy/mark", controller.GetMark)
 	e.POST("/proxy/mark", controller.Mark)
 
+	e.GET("/http_requests", controller.GetHttpRequest)
+	e.GET("/ws_messages", controller.GetWsMessage)
+
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	//if err != nil {
 	//	panic(err)

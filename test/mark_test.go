@@ -17,7 +17,7 @@ import (
 func TestMarkAdd(t *testing.T) {
 
 	e := echo.New()
-	body := `{"proto":"HTTP","host":"api-testnet.bybit.com","path":"/v5/market/time","mark":"time","http_id":42}`
+	body := `{"proto":"HTTP","host":"api-testnet.bybit.com","path":"/v5/market/time","mark":"time","http_id":42,"related_ws_url":"www.ceshi.com"}`
 	req := httptest.NewRequest(http.MethodPost, "/proxy/mark", strings.NewReader(body))
 	rec := httptest.NewRecorder()
 	req.Header.Set("content-type", "application/json")
@@ -40,7 +40,7 @@ func TestMarkAdd(t *testing.T) {
 func TestMarkAddWs(t *testing.T) {
 
 	e := echo.New()
-	body := `{"proto":"WS","url":"wss://ws.okx.com:8443/ws/v5/public","mark":"hello2","message_ids":[1,2]}`
+	body := `{"proto":"WS","url":"wss://ws.okx.com:8443/ws/v5/public","mark":"hello2","message_ids":[1,2],"related_ws_url":"www.ceshi.com"}`
 	req := httptest.NewRequest(http.MethodPost, "/proxy/mark", strings.NewReader(body))
 	rec := httptest.NewRecorder()
 	req.Header.Set("content-type", "application/json")
