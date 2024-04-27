@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	Transmit           = "Transmit"           // 透传
-	ReplaceFromHistory = "ReplaceFromHistory" // 从最近一次历史接口获取数据，并针对json进行改动
+	Transmit             = "Transmit"             // 透传
+	ReplaceFromHistory   = "ReplaceFromHistory"   // 从最近一次历史接口获取数据，并针对json进行改动
+	ReplaceWsFromHistory = "ReplaceWsFromHistory" // 从最近一次历史接口获取数据，并针对json进行改动
 	//ReplaceAllFromHistory = "ReplaceAllFromHistory" // 从最近一次历史接口获取数据，并且并针对json进行改动
 )
 
@@ -19,7 +20,7 @@ type RequestConfigBody struct {
 	Method        string                  `gorm:"index" json:"method" validate:"required,oneof=GET POST PUT DELETE HEAD"`
 	LocalPath     string                  `gorm:"index" json:"local_path" validate:"required"`
 	RemoteAddress string                  `gorm:"index" json:"remote_address" validate:"required"`
-	Mode          string                  `gorm:"index" json:"mode" validate:"required,oneof=Transmit ReplaceFromHistory"`
+	Mode          string                  `gorm:"index" json:"mode" validate:"required,oneof=Transmit ReplaceFromHistory ReplaceWsFromHistory"`
 	Params        *map[string]interface{} `gorm:"serializer:json" json:"params"`
 	CreatedAt     *time.Time
 }

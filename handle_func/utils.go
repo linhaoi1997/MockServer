@@ -4,7 +4,9 @@ import "fmt"
 
 func convertMap(oMap *map[string]interface{}) *map[string]string {
 	newMap := make(map[string]string)
-
+	if oMap == nil {
+		return &newMap
+	}
 	for key, value := range *oMap {
 		if strVal, ok := value.(string); ok {
 			newMap[key] = strVal
@@ -18,6 +20,10 @@ func convertMap(oMap *map[string]interface{}) *map[string]string {
 
 func convertMapM(oMap *map[string]interface{}) *map[string]map[string]string {
 	newMap := make(map[string]map[string]string)
+
+	if oMap == nil {
+		return &newMap
+	}
 
 	for key, value := range *oMap {
 		if strVal, ok := value.(map[string]string); ok {

@@ -2,12 +2,16 @@ package handle_func
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
+	"github.com/tidwall/sjson"
 	"math/rand"
 	"mockServer/db"
 	"net/url"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -134,5 +138,141 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			client.WriteChannel <- bMsg
 		}
 	}
+
+}
+
+type WsReplaceReqParams struct {
+	RemoteAddress string                       `json:"remote_address"`
+	ReplaceParams map[string]map[string]string `json:"replace_params"`
+}
+
+type MarkConfig struct {
+	Mark           string
+	KeyWord        string
+	ReplaceParams  map[string]string
+	ClientMessage  string
+	ServerMessages []string
+}
+
+func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Context) error, error) {
+	results := new([]db.WsMessage)
+	err := db.Conn.Model(&db.WsMessage{}).Distinct("id", "mark", "ws_message", "key_word").
+		Where("url = ? and from_client = TRUE", req.RemoteAddress).Find(&results).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	if len(*results) == 0 {
+		return nil, errors.New(fmt.Sprintf("%s not found records", req.RemoteAddress))
+	}
+
+	markConfigs := make([]MarkConfig, 0)
+
+	for _, result := range *results {
+		serverMses := new([]db.WsMessage)
+		err = db.Conn.Model(&db.WsMessage{}).
+			Where("url = ? and from_client = false and mark = ?", req.RemoteAddress, result.Mark).
+			Find(&serverMses).Error
+
+		if err != nil {
+			return nil, err
+		}
+
+		if len(*results) == 0 { // 看是否必要
+			return nil, errors.New(fmt.Sprintf("%s not found mark(%s)'s response", req.RemoteAddress, *result.Mark))
+		}
+
+		serverMsgList := make([]string, 0)
+		for _, serverMsg := range *serverMses {
+			var formatBytes []byte
+			formatBytes, err = json.Marshal(*serverMsg.WsMessage)
+			if err != nil {
+				return nil, err
+			}
+			formatMsg := string(formatBytes)
+			serverMsgList = append(serverMsgList, formatMsg)
+		}
+
+		var clientMsgBytes []byte
+		clientMsgBytes, err = json.Marshal(*result.WsMessage)
+		if err != nil {
+			return nil, err
+		}
+		clientMsg := string(clientMsgBytes)
+
+		markConfigs = append(markConfigs, MarkConfig{
+			Mark:           *result.Mark,
+			KeyWord:        *result.KeyWord,
+			ReplaceParams:  req.ReplaceParams[*result.Mark],
+			ClientMessage:  clientMsg,
+			ServerMessages: serverMsgList,
+		})
+	}
+	sort.Slice(markConfigs, func(i, j int) bool {
+		return len(markConfigs[i].KeyWord) < len(markConfigs[j].KeyWord)
+	})
+
+	fmt.Printf("get configs:\n")
+	for _, markConfig := range markConfigs {
+		fmt.Println(markConfig.KeyWord)
+	}
+
+	return func(c echo.Context) error {
+		var (
+			cId = RandStringRunes(24)
+			err error
+		)
+
+		ws, err := up.Upgrade(c.Response(), c.Request(), nil)
+		if err != nil {
+			fmt.Printf("ws  %s  create error %v \n", cId, err)
+			return err
+		}
+
+		defer func(ws *websocket.Conn) {
+			err := ws.Close()
+			if err != nil {
+				c.Logger().Error(err)
+			}
+		}(ws)
+
+		for {
+			// Read
+			mt, bMsg, err := ws.ReadMessage()
+			if err != nil {
+				c.Logger().Error(err)
+				return nil
+			}
+
+			msg := string(bMsg)
+			c.Logger().Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
+			if mt != -1 && len(bMsg) > 0 {
+
+				if err != nil {
+					c.Logger().Error(err)
+				} else {
+					for _, markConfig := range markConfigs {
+						if strings.Contains(msg, markConfig.KeyWord) {
+							c.Logger().Debugf("match keyword %s", markConfig.KeyWord)
+							for _, formatMsg := range markConfig.ServerMessages {
+								// change msg value
+								if markConfig.ReplaceParams != nil && len(markConfig.ReplaceParams) > 0 {
+									for k, v := range markConfig.ReplaceParams {
+										formatMsg, _ = sjson.Set(formatMsg, k, v)
+									}
+								}
+								err := ws.WriteMessage(websocket.TextMessage, []byte(formatMsg))
+								if err != nil {
+									c.Logger().Error(err)
+								}
+							}
+							break
+						}
+					}
+				}
+			}
+		}
+	}, nil
 
 }

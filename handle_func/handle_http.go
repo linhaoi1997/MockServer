@@ -130,7 +130,7 @@ func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
 }
 
 // MakeHttpReplaceFromHistory single req replace the resp
-func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceParams *map[string]string) func(echo.Context) error {
+func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceParams *map[string]string) (func(echo.Context) error, error) {
 	return func(c echo.Context) error {
 		result := new(db.HttpRequest)
 
@@ -157,6 +157,6 @@ func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceP
 		}
 
 		return c.String(*result.StatusCode, body)
-	}
+	}, nil
 
 }

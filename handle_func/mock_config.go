@@ -24,26 +24,30 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 
 	if r.Mode == db.Transmit {
 		if r.Proto == "HTTP" {
-			l.AddHttp(e, r.Method, r.LocalPath, r.RemoteAddress)
+			e.Add(r.Method, r.LocalPath, MakeHttpTransmit(r.RemoteAddress))
 		} else if r.Proto == "WS" {
-			l.AddWs(e, r.Method, r.LocalPath, r.RemoteAddress)
+			e.Add(r.Method, r.LocalPath, MakeWebSocketTransmit(r.RemoteAddress))
 		}
 	} else if r.Mode == db.ReplaceFromHistory {
-		e.Add(r.Method, r.LocalPath, MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, convertMap(r.Params)))
+		useFunc, err := MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, convertMap(r.Params))
+		if err != nil {
+			return err
+		}
+		e.Add(r.Method, r.LocalPath, useFunc)
+	} else if r.Mode == db.ReplaceWsFromHistory {
+		reqParams := WsReplaceReqParams{
+			RemoteAddress: r.RemoteAddress,
+			ReplaceParams: *convertMapM(r.Params),
+		}
+		useFunc, err := MakeWebSocketReplaceFromHistory(reqParams)
+		if err != nil {
+			return err
+		}
+		e.Add(r.Method, r.LocalPath, useFunc)
 	}
 
 	err = db.Conn.Create(r).Error
 	return err
-}
-
-// AddHttp add http transmit route
-func (l *MockConfig) AddHttp(e *echo.Echo, method, localPath string, remoteAddress string) {
-	e.Add(method, localPath, MakeHttpTransmit(remoteAddress))
-}
-
-// AddWs add ws transmit route
-func (l *MockConfig) AddWs(e *echo.Echo, method, localPath string, remoteAddress string) {
-	e.Add(method, localPath, MakeWebSocketTransmit(remoteAddress))
 }
 
 func NewMockConfig() MockConfig { //constructor
