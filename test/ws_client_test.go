@@ -83,6 +83,8 @@ func TestClient2(t *testing.T) {
 	time.Sleep(1)
 	msg := <-client.ReadChannel
 	fmt.Println(string(msg))
+	msg = <-client.ReadChannel
+	fmt.Println(string(msg))
 
 	j, _ := simplejson.NewJson(msg)
 	op, _ := j.Get("op").String()
