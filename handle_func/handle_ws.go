@@ -252,8 +252,10 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 				if err != nil {
 					c.Logger().Error(err)
 				} else {
+					findMark := false
 					for _, markConfig := range markConfigs {
 						if strings.Contains(msg, markConfig.KeyWord) {
+							findMark = true
 							c.Logger().Debugf("match keyword %s", markConfig.KeyWord)
 							for _, formatMsg := range markConfig.ServerMessages {
 								// change msg value
@@ -270,6 +272,15 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 							break
 						}
 					}
+					if findMark == false {
+						errMsg := fmt.Sprintf("unknown msg %s", msg)
+						c.Logger().Error(errMsg)
+						err := ws.WriteMessage(websocket.TextMessage, []byte(errMsg))
+						if err != nil {
+							c.Logger().Error(err)
+						}
+					}
+
 				}
 			}
 		}
