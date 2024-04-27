@@ -18,15 +18,15 @@ func convertMap(oMap *map[string]interface{}) *map[string]string {
 	return &newMap
 }
 
-func convertMapM(oMap *map[string]interface{}) *map[string]map[string]string {
-	newMap := make(map[string]map[string]string)
+func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{} {
+	newMap := make(map[string]map[string]interface{})
 
 	if oMap == nil {
 		return &newMap
 	}
 
 	for key, value := range *oMap {
-		if strVal, ok := value.(map[string]string); ok {
+		if strVal, ok := value.(map[string]interface{}); ok {
 			newMap[key] = strVal
 		} else {
 			fmt.Printf("Failed to convert value for key %s to map[string]string\n", key)

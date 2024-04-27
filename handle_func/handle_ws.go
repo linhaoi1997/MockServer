@@ -50,7 +50,7 @@ func AddChannel(remoteAddress string, connId string, channel *Channel) {
 	}
 
 	_, ok = wsMap[remoteAddress][connId]
-	if ok == false {
+	if ok == true {
 		log.Errorf("same connId channel for %s", connId)
 	}
 
@@ -196,14 +196,14 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 }
 
 type WsReplaceReqParams struct {
-	RemoteAddress string                       `json:"remote_address"`
-	ReplaceParams map[string]map[string]string `json:"replace_params"`
+	RemoteAddress string                            `json:"remote_address"`
+	ReplaceParams map[string]map[string]interface{} `json:"replace_params"`
 }
 
 type MarkConfig struct {
 	Mark           string
 	KeyWord        string
-	ReplaceParams  map[string]string
+	ReplaceParams  map[string]interface{}
 	ClientMessage  string
 	ServerMessages []string
 }

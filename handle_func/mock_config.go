@@ -29,7 +29,7 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 			e.Add(r.Method, r.LocalPath, MakeWebSocketTransmit(r.RemoteAddress))
 		}
 	} else if r.Mode == db.ReplaceFromHistory {
-		useFunc, err := MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, convertMap(r.Params))
+		useFunc, err := MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, convertMapM(r.Params), r.Mark)
 		if err != nil {
 			return err
 		}

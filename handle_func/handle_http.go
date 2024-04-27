@@ -2,7 +2,11 @@ package handle_func
 
 import (
 	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/gommon/log"
 	"github.com/tidwall/sjson"
 	"io"
 	"mockServer/db"
@@ -130,33 +134,74 @@ func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
 }
 
 // MakeHttpReplaceFromHistory single req replace the resp
-func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceParams *map[string]string) (func(echo.Context) error, error) {
+func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceParams *map[string]map[string]interface{}, mark string) (func(echo.Context) error, error) {
+	result := new(db.HttpRequest)
+	uri, err := url.Parse(remoteAddress)
+	if err != nil {
+		return nil, err
+	}
+
+	err = db.Conn.Model(&db.HttpRequest{}).
+		Where("host = ? and path = ? and mark = ?", uri.Host, localPath, mark).Last(&result).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	if result.ID == nil {
+		return nil, errors.New(fmt.Sprintf("not found address %s records with mark", remoteAddress))
+	}
+	log.Info("history resp body", *result.ResponseBody)
+	log.Info("replace config", *replaceParams)
+
+	httpReplaceParams := (*replaceParams)["HTTP"]
+
+	// handle related ws messages
+	var wsReplaceParams map[string]interface{}
+	wsMessages := new([]db.WsMessage)
+	wsMessageStrings := make([]string, 0)
+	if result.RelatedWsUrl != nil {
+		err = db.Conn.Model(&db.WsMessage{}).
+			Where("url = ? and mark = ? and from_client = false", result.RelatedWsUrl, result.Mark).Find(&wsMessages).Error
+
+		if len(*wsMessages) == 0 {
+			log.Errorf("no related ws messages for url %s and mark %s", *result.RelatedWsUrl, *result.Mark)
+		} else {
+			wsReplaceParams = (*replaceParams)["WS"]
+			for _, wsMessage := range *wsMessages {
+				wsMessageStr, _ := json.Marshal(wsMessage.WsMessage)
+				wsMessageStrings = append(wsMessageStrings, string(wsMessageStr))
+			}
+			log.Infof("related ws messages %v", wsMessageStrings)
+		}
+	}
+
 	return func(c echo.Context) error {
-		result := new(db.HttpRequest)
-
-		uri, err := url.Parse(remoteAddress)
-		if err != nil {
-			return err
-		}
-
-		err = db.Conn.Model(&db.HttpRequest{}).
-			Where("host = ? and path = ?", uri.Host, localPath).Last(&result).Error
-
-		if err != nil {
-			return err
-		}
-
-		c.Logger().Info("history resp body", result.ResponseBody)
-		c.Logger().Info("replace config", *replaceParams)
-
 		body := *result.ResponseBody
-		if replaceParams != nil {
-			for k, v := range *replaceParams {
+		// replace http response
+		if httpReplaceParams != nil {
+			for k, v := range httpReplaceParams {
 				body, _ = sjson.Set(body, k, v)
 			}
 		}
 
+		// send msg to related url
+		go func() {
+			c.Logger().Infof("RelatedWsUrl %s", *result.RelatedWsUrl)
+
+			if result.RelatedWsUrl != nil && len(wsMessageStrings) > 0 {
+				for _, wsMessageStr := range wsMessageStrings {
+					if wsReplaceParams != nil {
+						for k, v := range wsReplaceParams {
+							wsMessageStr, _ = sjson.Set(wsMessageStr, k, v)
+							c.Logger().Infof("send msg %s to %s", wsMessageStr, remoteAddress)
+						}
+					}
+					SendMsgToChannel(*result.RelatedWsUrl, wsMessageStr, "")
+				}
+			}
+		}()
+
 		return c.String(*result.StatusCode, body)
 	}, nil
-
 }

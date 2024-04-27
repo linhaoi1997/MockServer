@@ -21,6 +21,7 @@ type RequestConfigBody struct {
 	LocalPath     string                  `gorm:"index" json:"local_path" validate:"required"`
 	RemoteAddress string                  `gorm:"index" json:"remote_address" validate:"required"`
 	Mode          string                  `gorm:"index" json:"mode" validate:"required,oneof=Transmit ReplaceFromHistory ReplaceWsFromHistory"`
+	Mark          string                  `gorm:"index" json:"mark" validate:"required_if=Mode ReplaceFromHistory"`
 	Params        *map[string]interface{} `gorm:"serializer:json" json:"params"`
 	CreatedAt     *time.Time
 }

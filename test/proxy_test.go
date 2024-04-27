@@ -50,3 +50,34 @@ func TestProxyError(t *testing.T) {
 	assert.Error(t, handle_func.MakeProxy(config, e)(c))
 	fmt.Print(e.Routes())
 }
+
+func TestProxyHttpReplace(t *testing.T) {
+
+	e := echo.New()
+
+	params := make(map[string]map[string]interface{})
+	params["HTTP"] = make(map[string]interface{})
+	params["HTTP"]["retCode"] = 1
+	params["WS"] = make(map[string]interface{})
+	params["WS"]["op"] = "hello"
+
+	useFunc, _ := handle_func.MakeHttpReplaceFromHistory("https://api-testnet.bybit.com/v5/market/time", "/v5/market/time", &params, "hello")
+	req := httptest.NewRequest(http.MethodGet, "/v5/market/time", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+
+	channel := handle_func.NewChannel()
+	handle_func.AddChannel("wss://stream.bybit.com/v5/private", "123asdasd", channel)
+
+	if assert.NoError(t, useFunc(c)) {
+		assert.Equal(t, rec.Code, 200)
+		fmt.Println(rec.Body)
+		j, _ := simplejson.NewFromReader(rec.Body)
+		retCode, _ := j.Get("retCode").Int()
+		assert.Equal(t, retCode, 1)
+		wsMsg := <-channel.C
+		fmt.Println(string(wsMsg))
+		assert.True(t, len(wsMsg) > 0)
+	}
+
+}
