@@ -96,6 +96,15 @@ func SaveMsg(cId string, url *url.URL, fromClient bool, msg map[string]interface
 	}
 }
 
+func ContainsString(slice []string, val string) bool {
+	for _, item := range slice {
+		if item == val {
+			return true
+		}
+	}
+	return false
+}
+
 func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 	return func(c echo.Context) error {
 		var (
@@ -108,9 +117,11 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 		oUrl, err = CreateUrl(remoteAddress, c.Request().URL)
 
 		newWsHeader := make(http.Header)
-
+		defaultHeaderKeys := []string{"Upgrade", "Connection", "Sec-Websocket-Key", "Sec-Websocket-Version", "Sec-Websocket-Extensions", "Sec-Websocket-Protocol"}
 		for k, v := range c.Request().Header {
-			newWsHeader[k] = v
+			if !ContainsString(defaultHeaderKeys, k) {
+				newWsHeader[k] = v
+			}
 		}
 		c.Logger().Infof("new header %v", newWsHeader)
 		client, err = NewWsClient(oUrl.String(), newWsHeader)
