@@ -52,7 +52,7 @@ func Mark(c echo.Context) error {
 		results := new([]*db.WsMessage)
 
 		err = db.Conn.Model(&db.WsMessage{}).
-			Where("url = ? and id in (?)", rb.Url, rb.MessageIds).Find(&results).Debug().Error
+			Where("url = ? and id in (?)", rb.Url, rb.MessageIds).Debug().Find(&results).Error
 		c.Logger().Infof("results %v", *results)
 		if err != nil {
 			return err
