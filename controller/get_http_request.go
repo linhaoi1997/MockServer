@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"fmt"
 	"github.com/labstack/echo/v4"
 	"mockServer/db"
 	"time"
@@ -23,7 +22,7 @@ func GetHttpRequest(c echo.Context) error {
 	rb := new(RequestGetHttpRequest)
 	//fmt.Println(echo.QueryParamsBinder(c))
 	err := c.Bind(rb)
-	fmt.Print(rb)
+	//fmt.Print(rb)
 	if err != nil {
 		return err
 	}

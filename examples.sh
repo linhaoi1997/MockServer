@@ -1,10 +1,93 @@
 # add transmit for http
+
 curl -X POST -H "Content-Type: application/json" \
   --data '{"proto":"HTTP","method":"GET","local_path":"/v5/*","remote_address":"https://api-testnet.bybit.com","mode":"Transmit"}'  \
   127.0.0.1:1323/proxy
 
-# add transmit for ws
 curl -X POST -H "Content-Type: application/json" \
-  --data '{"proto":"WS","method":"GET","local_path":"/v5/private","remote_address":"wss://stream.bybit.com/v5/private","mode":"Transmit"}' \
+  --data '{"proto":"HTTP","method":"POST","local_path":"/v5/*","remote_address":"https://api-testnet.bybit.com","mode":"Transmit"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v3/*","remote_address":"https://api-testnet.bybit.com","mode":"Transmit"}'  \
+  127.0.0.1:1323/proxy
+
+# add transmit for ws
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","method":"GET","local_path":"/v5/private","remote_address":"wss://stream-testnet.bybit.com/v5/private","mode":"Transmit"}' \
    127.0.0.1:1323/proxy
+
+
+
+# add mark for http
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","host":"api-testnet.bybit.com","path":"/v5/position/list","mark":"position","http_id":1}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","host":"api-testnet.bybit.com","path":"/v5/order/realtime","mark":"get_realtime_order","http_id":3}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","host":"api-testnet.bybit.com","path":"/v3/public/time","mark":"time","http_id":10}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","host":"api-testnet.bybit.com","path":"/v5/order/create","mark":"order","related_ws_url":"wss://stream-testnet.bybit.com/v5/private","http_id":15}'  \
+  127.0.0.1:1323/proxy/mark
+
+
+# http replace from history
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v5/position/list","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"position"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v5/order/realtime","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"get_realtime_order"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v3/public/time","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"time"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"POST","local_path":"/v5/order/create","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"order"}'  \
+  127.0.0.1:1323/proxy
+
+
+
+# add mark for ws
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[1,3],"mark":"auth","key_word":"auth"}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[4,5],"mark":"subscribe","key_word":"subscribe"}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[11],"mark":"order"}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[12],"mark":"order"}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[16],"mark":"order_wallet"}'  \
+  127.0.0.1:1323/proxy/mark
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[17,18],"mark":"ping","key_word":"ping"}'  \
+  127.0.0.1:1323/proxy/mark
+
+
+# ws replace from history
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"WS","method":"GET","local_path":"/v5/private","remote_address":"wss://stream-testnet.bybit.com/v5/private","mode":"ReplaceWsFromHistory"}'  \
+  127.0.0.1:1323/proxy
+
+
+
 
