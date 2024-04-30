@@ -14,7 +14,7 @@ type RequestMarkBody struct {
 	Host         string `json:"host" validate:"required_if=Proto HTTP"`
 	Path         string `json:"path" validate:"required_if=Proto HTTP"`
 	HttpId       int    `json:"http_id" validate:"required_if=Proto HTTP"`
-	MessageIds   []int  `json:"message_ids"`
+	MessageIds   []int  `json:"message_ids" validate:"required_if=Proto WS"`
 	RelatedWsUrl string `json:"related_ws_url"`
 	KeyWord      string `json:"key_word"`
 }
@@ -52,7 +52,7 @@ func Mark(c echo.Context) error {
 		results := new([]*db.WsMessage)
 
 		err = db.Conn.Model(&db.WsMessage{}).
-			Where("url = ? and id in (?)", rb.Url, rb.MessageIds).Debug().Find(&results).Error
+			Where("url = ? and id in (?)", rb.Url, rb.MessageIds).Find(&results).Error
 		c.Logger().Infof("results %v", *results)
 		if err != nil {
 			return err
