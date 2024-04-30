@@ -38,10 +38,6 @@ curl -X POST -H "Content-Type: application/json" \
   127.0.0.1:1323/proxy/mark
 
 
-
-
-
-
 # add mark for ws
 curl -X POST -H "Content-Type: application/json" \
   --data '{"proto":"WS","url":"wss://stream-testnet.bybit.com/v5/private","MessageIds":[1,3],"mark":"auth","key_word":"auth"}'  \
@@ -72,9 +68,6 @@ curl -X POST -H "Content-Type: application/json" \
 curl -X POST -H "Content-Type: application/json" \
   --data '{"proto":"WS","method":"GET","local_path":"/v5/private","remote_address":"wss://stream-testnet.bybit.com/v5/private","mode":"ReplaceWsFromHistory"}'  \
   127.0.0.1:1323/proxy
-
-
-
 
 
 # http replace from history
