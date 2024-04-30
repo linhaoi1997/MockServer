@@ -107,15 +107,13 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 		)
 		oUrl, err = CreateUrl(remoteAddress, c.Request().URL)
 
-		newWsHeader := new(http.Header)
+		newWsHeader := make(http.Header)
 
 		for k, v := range c.Request().Header {
-			if len(v) > 0 {
-				newWsHeader.Set(k, v[0])
-			}
+			newWsHeader[k] = v
 		}
-		client, err = NewWsClient(oUrl.String(), *newWsHeader)
-		c.Logger().Infof("new header %v", *newWsHeader)
+		client, err = NewWsClient(oUrl.String(), newWsHeader)
+		c.Logger().Infof("new header %v", newWsHeader)
 
 		readChannel = NewChannelFromChan(client.ReadChannel)
 		AddChannel(remoteAddress, cId, readChannel)
