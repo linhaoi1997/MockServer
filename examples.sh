@@ -38,22 +38,7 @@ curl -X POST -H "Content-Type: application/json" \
   127.0.0.1:1323/proxy/mark
 
 
-# http replace from history
-curl -X POST -H "Content-Type: application/json" \
-  --data '{"proto":"HTTP","method":"GET","local_path":"/v5/position/list","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"position"}'  \
-  127.0.0.1:1323/proxy
 
-curl -X POST -H "Content-Type: application/json" \
-  --data '{"proto":"HTTP","method":"GET","local_path":"/v5/order/realtime","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"get_realtime_order"}'  \
-  127.0.0.1:1323/proxy
-
-curl -X POST -H "Content-Type: application/json" \
-  --data '{"proto":"HTTP","method":"GET","local_path":"/v3/public/time","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"time"}'  \
-  127.0.0.1:1323/proxy
-
-curl -X POST -H "Content-Type: application/json" \
-  --data '{"proto":"HTTP","method":"POST","local_path":"/v5/order/create","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"order"}'  \
-  127.0.0.1:1323/proxy
 
 
 
@@ -91,3 +76,20 @@ curl -X POST -H "Content-Type: application/json" \
 
 
 
+
+# http replace from history
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v5/position/list","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"position"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v5/order/realtime","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"get_realtime_order"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"GET","local_path":"/v3/public/time","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"time"}'  \
+  127.0.0.1:1323/proxy
+
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"proto":"HTTP","method":"POST","local_path":"/v5/order/create","remote_address":"https://api-testnet.bybit.com","mode":"ReplaceFromHistory","mark":"order"}'  \
+  127.0.0.1:1323/proxy
