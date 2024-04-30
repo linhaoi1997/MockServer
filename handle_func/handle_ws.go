@@ -10,6 +10,7 @@ import (
 	"github.com/tidwall/sjson"
 	"math/rand"
 	"mockServer/db"
+	"net/http"
 	"net/url"
 	"sort"
 	"strings"
@@ -105,7 +106,16 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			readChannel *Channel
 		)
 		oUrl, err = CreateUrl(remoteAddress, c.Request().URL)
-		client, err = NewWsClient(oUrl.String(), c.Request().Header)
+
+		newWsHeader := new(http.Header)
+
+		for k, v := range c.Request().Header {
+			if len(v) > 0 {
+				newWsHeader.Set(k, v[0])
+			}
+		}
+		client, err = NewWsClient(oUrl.String(), *newWsHeader)
+
 		readChannel = NewChannelFromChan(client.ReadChannel)
 		AddChannel(remoteAddress, cId, readChannel)
 		if err != nil {
