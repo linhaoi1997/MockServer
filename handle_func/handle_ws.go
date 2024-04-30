@@ -105,7 +105,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			readChannel *Channel
 		)
 		oUrl, err = CreateUrl(remoteAddress, c.Request().URL)
-		client, err = NewWsClient(oUrl.String())
+		client, err = NewWsClient(oUrl.String(), c.Request().Header)
 		readChannel = NewChannelFromChan(client.ReadChannel)
 		AddChannel(remoteAddress, cId, readChannel)
 		if err != nil {
@@ -120,10 +120,6 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			return err
 		}
 
-		SaveMsg(cId, oUrl, true, map[string]interface{}{
-			"message": "hello",
-		})
-
 		defer func(ws *websocket.Conn) {
 
 			defer func() {
@@ -131,6 +127,11 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 				//close(client.ReadChannel)
 				close(client.WriteChannel)
 				DeleteChannel(remoteAddress, cId)
+				err := client.Client.Close()
+				if err != nil {
+					fmt.Printf("close remote ws  error %v \n", err)
+					return
+				}
 			}()
 
 			err = client.Client.Close()

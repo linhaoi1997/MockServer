@@ -3,6 +3,7 @@ package handle_func
 import (
 	"github.com/gorilla/websocket"
 	"log"
+	"net/http"
 	"time"
 )
 
@@ -13,9 +14,9 @@ type WsClient struct {
 	Client       *websocket.Conn
 }
 
-func NewWsClient(url string) (*WsClient, error) {
+func NewWsClient(url string, requestHeader http.Header) (*WsClient, error) {
 	log.Printf("new client init to %s \n", url)
-	c, _, err := websocket.DefaultDialer.Dial(url, nil)
+	c, _, err := websocket.DefaultDialer.Dial(url, requestHeader)
 	readChannel := make(chan []byte)
 	writeChannel := make(chan []byte)
 	if err != nil {
