@@ -115,6 +115,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			}
 		}
 		client, err = NewWsClient(oUrl.String(), *newWsHeader)
+		c.Logger().Infof("new header %v", *newWsHeader)
 
 		readChannel = NewChannelFromChan(client.ReadChannel)
 		AddChannel(remoteAddress, cId, readChannel)
