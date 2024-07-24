@@ -54,7 +54,7 @@ func TestClient(t *testing.T) {
 	})
 
 	// call
-	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/public/spot")
+	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/public/spot", nil)
 
 	time.Sleep(1)
 	client.WriteChannel <- []byte(`{"name":"yes"}`)
@@ -72,8 +72,10 @@ func TestClient(t *testing.T) {
 }
 
 func TestClient2(t *testing.T) {
-	var m = make(map[string]interface{})
-	m["hello"] = map[string]string{"op": "hello"}
+	var k = make(map[string]interface{})
+	k["hello_response1"] = map[string]string{"op": "hello1"} // {"mark1":{"keyword1":{"key1":"value1"}}}
+	k["hello_response2"] = map[string]string{"op": "hello2"} // {"mark1":{"keyword1":{"key1":"value1"}}}
+	var m = map[string]interface{}{"hello": k}
 	startServer(&db.RequestConfigBody{
 		Proto:         "WS",
 		Method:        "GET",
@@ -84,7 +86,7 @@ func TestClient2(t *testing.T) {
 	})
 
 	// call
-	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private")
+	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private", nil)
 
 	time.Sleep(1)
 	client.WriteChannel <- []byte(`{"name":"hello"}`)
@@ -92,19 +94,22 @@ func TestClient2(t *testing.T) {
 	time.Sleep(1)
 	msg := <-client.ReadChannel
 	fmt.Println(string(msg))
+	j, _ := simplejson.NewJson(msg)
+	op, _ := j.Get("op").String()
+	assert.Equal(t, op, "hello1")
+	succ, _ := j.Get("success").Bool()
+	assert.Equal(t, succ, false)
+
 	msg = <-client.ReadChannel
 	fmt.Println(string(msg))
 
-	j, _ := simplejson.NewJson(msg)
-	op, _ := j.Get("op").String()
-	assert.Equal(t, op, "hello")
-	succ, _ := j.Get("success").Bool()
-	assert.Equal(t, succ, false)
 }
 
 func TestClient3(t *testing.T) {
-	var m = make(map[string]interface{})
-	m["hello"] = map[string]string{"op": "hello"}
+	var k = make(map[string]interface{})
+	k["hello_response1"] = map[string]string{"op": "hello1"} // {"mark1":{"keyword1":{"key1":"value1"}}}
+	k["hello_response2"] = map[string]string{"op": "hello2"} // {"mark1":{"keyword1":{"key1":"value1"}}}
+	var m = map[string]interface{}{"hello": k}
 	startServer(&db.RequestConfigBody{
 		Proto:         "WS",
 		Method:        "GET",
@@ -115,7 +120,7 @@ func TestClient3(t *testing.T) {
 	})
 
 	// call
-	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private")
+	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private", nil)
 
 	time.Sleep(1)
 	handle_func.SendMsgToChannel("wss://stream.bybit.com/v5/private", "test", "")

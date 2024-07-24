@@ -2,6 +2,7 @@ package handle_func
 
 import (
 	"github.com/labstack/echo/v4"
+	"github.com/mitchellh/mapstructure"
 	"mockServer/db"
 )
 
@@ -35,11 +36,17 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 		}
 		e.Add(r.Method, r.LocalPath, useFunc)
 	} else if r.Mode == db.ReplaceWsFromHistory {
+		params := make(map[string]map[string]map[string]interface{})
+		err = mapstructure.Decode(r.Params, &params)
+		if err != nil {
+			return err
+		}
 		reqParams := WsReplaceReqParams{
 			RemoteAddress: r.RemoteAddress,
-			ReplaceParams: *convertMapM(r.Params),
+			ReplaceParams: params,
 		}
 		useFunc, err := MakeWebSocketReplaceFromHistory(reqParams)
+
 		if err != nil {
 			return err
 		}

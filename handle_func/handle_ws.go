@@ -7,7 +7,6 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/gommon/log"
-	"github.com/tidwall/sjson"
 	"math/rand"
 	"mockServer/db"
 	"net/http"
@@ -217,19 +216,21 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 }
 
 type WsReplaceReqParams struct {
-	RemoteAddress string                            `json:"remote_address"`
-	ReplaceParams map[string]map[string]interface{} `json:"replace_params"`
+	RemoteAddress string                                       `json:"remote_address"`
+	ReplaceParams map[string]map[string]map[string]interface{} `json:"replace_params"` // {"mark1":{"keyword1":{"key1":"value1"}}}
 }
 
 type MarkConfig struct {
-	Mark           string
-	KeyWord        string
-	ReplaceParams  map[string]interface{}
-	ClientMessage  string
-	ServerMessages []string
+	Mark              string
+	KeyWord           string
+	ReplaceParams     map[string]map[string]interface{}
+	ClientMessage     string
+	ServerMessages    []string
+	ServerKeyWordList []string
 }
 
 func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Context) error, error) {
+	// 查找所有相关联mark
 	results := new([]db.WsMessage)
 	err := db.Conn.Model(&db.WsMessage{}).Distinct("id", "mark", "ws_message", "key_word").
 		Where("url = ? and from_client = TRUE and mark is not null", req.RemoteAddress).Find(&results).Error
@@ -245,6 +246,7 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 	markConfigs := make([]MarkConfig, 0)
 
 	for _, result := range *results {
+		// 拿出所有client发送的消息对应的返回消息(mark相同)
 		serverMses := new([]db.WsMessage)
 		err = db.Conn.Model(&db.WsMessage{}).
 			Where("url = ? and from_client = false and mark = ?", req.RemoteAddress, result.Mark).
@@ -254,11 +256,12 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			return nil, err
 		}
 
-		if len(*results) == 0 { // 看是否必要
+		if len(*results) == 0 {
 			return nil, errors.New(fmt.Sprintf("%s not found mark(%s)'s response", req.RemoteAddress, *result.Mark))
 		}
 
 		serverMsgList := make([]string, 0)
+		serverKeyWordList := make([]string, 0)
 		for _, serverMsg := range *serverMses {
 			var formatBytes []byte
 			formatBytes, err = json.Marshal(*serverMsg.WsMessage)
@@ -267,6 +270,11 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			}
 			formatMsg := string(formatBytes)
 			serverMsgList = append(serverMsgList, formatMsg)
+			if serverMsg.KeyWord != nil {
+				serverKeyWordList = append(serverKeyWordList, *serverMsg.KeyWord)
+			} else {
+				serverKeyWordList = append(serverKeyWordList, "")
+			}
 		}
 
 		var clientMsgBytes []byte
@@ -277,13 +285,15 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 		clientMsg := string(clientMsgBytes)
 
 		markConfigs = append(markConfigs, MarkConfig{
-			Mark:           *result.Mark,
-			KeyWord:        *result.KeyWord,
-			ReplaceParams:  req.ReplaceParams[*result.Mark],
-			ClientMessage:  clientMsg,
-			ServerMessages: serverMsgList,
+			Mark:              *result.Mark,
+			KeyWord:           *result.KeyWord,
+			ReplaceParams:     req.ReplaceParams[*result.Mark],
+			ClientMessage:     clientMsg,
+			ServerMessages:    serverMsgList,
+			ServerKeyWordList: serverKeyWordList,
 		})
 	}
+	// 按照顺序匹配，防止同时存在 order order_update的情况
 	sort.Slice(markConfigs, func(i, j int) bool {
 		return len(markConfigs[i].KeyWord) < len(markConfigs[j].KeyWord)
 	})
@@ -342,6 +352,8 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			}
 
 			msg := string(bMsg)
+			envParams := make(map[string]interface{})
+			envParams["req_params"] = msg
 			c.Logger().Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
 			if mt != -1 && len(bMsg) > 0 {
 
@@ -353,12 +365,13 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 						if strings.Contains(msg, markConfig.KeyWord) {
 							findMark = true
 							c.Logger().Debugf("match keyword %s", markConfig.KeyWord)
-							for _, formatMsg := range markConfig.ServerMessages {
+							for index, formatMsg := range markConfig.ServerMessages {
+								// replace 根据数据replace
+								replaceParams, _ := markConfig.ReplaceParams[markConfig.ServerKeyWordList[index]]
+
 								// change msg value
-								if markConfig.ReplaceParams != nil && len(markConfig.ReplaceParams) > 0 {
-									for k, v := range markConfig.ReplaceParams {
-										formatMsg, _ = sjson.Set(formatMsg, k, v)
-									}
+								if replaceParams != nil && len(replaceParams) > 0 {
+									formatMsg, err = setJsonValue(formatMsg, &replaceParams, envParams)
 								}
 								err := ws.WriteMessage(websocket.TextMessage, []byte(formatMsg))
 								if err != nil {

@@ -86,3 +86,12 @@ func TestHttpClientDelete(t *testing.T) {
 		assert.Equal(t, rec.Code, 200)
 	}
 }
+
+func TestJSON(t *testing.T) {
+
+	jsonB := `{"a":"1"}`
+	j, _ := simplejson.NewFromReader(strings.NewReader(jsonB))
+	id := j.Get("b").Interface()
+	fmt.Println(id)
+	assert.Equal(t, id, nil)
+}

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/gommon/log"
-	"github.com/tidwall/sjson"
 	"io"
 	"mockServer/db"
 	"net/http"
@@ -179,9 +178,15 @@ func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceP
 	return func(c echo.Context) error {
 		body := *result.ResponseBody
 		// replace http response
+		envParams := make(map[string]interface{})
+
 		if httpReplaceParams != nil {
-			for k, v := range httpReplaceParams {
-				body, _ = sjson.Set(body, k, v)
+			var reqParams string
+			reqParams, err = getReqParam(c)
+			envParams["req_params"] = reqParams
+			body, err = setJsonValue(body, &httpReplaceParams, envParams)
+			if err != nil {
+				return err
 			}
 		}
 
@@ -192,10 +197,8 @@ func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceP
 			if result.RelatedWsUrl != nil && len(wsMessageStrings) > 0 {
 				for _, wsMessageStr := range wsMessageStrings {
 					if wsReplaceParams != nil {
-						for k, v := range wsReplaceParams {
-							wsMessageStr, _ = sjson.Set(wsMessageStr, k, v)
-							c.Logger().Infof("send msg %s to %s", wsMessageStr, remoteAddress)
-						}
+						wsMessageStr, err = setJsonValue(wsMessageStr, &wsReplaceParams, envParams)
+						c.Logger().Infof("send msg %s to %s", wsMessageStr, remoteAddress)
 					}
 					SendMsgToChannel(*result.RelatedWsUrl, wsMessageStr, "")
 				}

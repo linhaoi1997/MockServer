@@ -1,18 +1,25 @@
 package handle_func
 
-import "fmt"
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/bitly/go-simplejson"
+	"github.com/labstack/echo/v4"
+	"github.com/tidwall/sjson"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
 
-func convertMap(oMap *map[string]interface{}) *map[string]string {
-	newMap := make(map[string]string)
+func convertMap(oMap *map[string]interface{}) *map[string]interface{} {
+	newMap := make(map[string]interface{})
 	if oMap == nil {
 		return &newMap
 	}
 	for key, value := range *oMap {
-		if strVal, ok := value.(string); ok {
-			newMap[key] = strVal
-		} else {
-			fmt.Printf("Failed to convert value for key %s to string\n", key)
-		}
+		newMap[key] = interface{}(value)
 	}
 
 	return &newMap
@@ -34,4 +41,89 @@ func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{
 	}
 
 	return &newMap
+}
+
+func convertMapMM(oMap *map[string]interface{}) *map[string]map[string]map[string]interface{} {
+	newMap := make(map[string]map[string]map[string]interface{})
+
+	if oMap == nil {
+		return &newMap
+	}
+
+	for key, value := range *oMap {
+
+		if strVal, ok := value.(map[string]interface{}); ok {
+			subMap := *convertMapM(&strVal)
+			newMap[key] = subMap
+			fmt.Println(newMap)
+		} else {
+			fmt.Printf("Failed to convert value for key %s to map[string]string\n", key)
+		}
+	}
+
+	return &newMap
+}
+
+func getReqParam(c echo.Context) (string, error) {
+	// read request body
+	var rBytes []byte
+	var rBody string
+	var err error
+	// get 和 post请求参数不同
+	if c.Request().Method == http.MethodGet {
+		queryParams := c.QueryParams()
+		rBytes, err = json.Marshal(queryParams)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		rBytes, err = io.ReadAll(c.Request().Body)
+		if err != nil {
+			c.Logger().Error("read http body failed err:", err)
+			return "", err
+		}
+	}
+	rBody = string(rBytes)
+	return rBody, nil
+}
+
+func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[string]interface{}) (string, error) {
+	reqParams, _ := envParams["req_params"].(string)
+	if params != nil {
+		for k, v := range *params {
+			// handle variable from request
+			if strings.HasPrefix(k, "$") {
+				reader, err := simplejson.NewFromReader(strings.NewReader(reqParams))
+				if err != nil {
+					return "", err
+				}
+				v = reader.Get(k[1:]).Interface()
+				if v == nil {
+					return "", errors.New(fmt.Sprintf("params %s cannot find key %s", reqParams, k))
+				}
+			}
+			// handle time params
+			if strings.HasPrefix(k, "@") {
+				ks := strings.Split(k, "_")
+				switch ks[0] {
+				case "nano":
+					v = time.Now().Nanosecond()
+				case "mill":
+					v = time.Now().UnixMilli()
+				case "micro":
+					v = time.Now().UnixNano()
+				default:
+					v = time.Now().Unix()
+				}
+
+				if len(ks) > 1 && ks[len(ks)-1] == "string" {
+					v, _ = v.(string)
+				}
+			}
+
+			jsonStr, _ = sjson.Set(jsonStr, k, v)
+
+		}
+	}
+	return jsonStr, nil
 }
