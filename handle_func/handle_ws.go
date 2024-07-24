@@ -33,7 +33,6 @@ func CloseConn(remoteAddress string) {
 	} else {
 		for _, v := range chanMap {
 			v.wsClient.Ready = false
-			v.Close()
 			err := v.wsConn.Close()
 			if err != nil {
 				return
