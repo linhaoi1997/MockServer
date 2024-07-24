@@ -12,6 +12,7 @@ type WsClient struct {
 	ReadChannel  chan []byte
 	WriteChannel chan []byte
 	Client       *websocket.Conn
+	Ready        bool
 }
 
 func NewWsClient(url string, requestHeader http.Header) (*WsClient, error) {
@@ -23,12 +24,18 @@ func NewWsClient(url string, requestHeader http.Header) (*WsClient, error) {
 		log.Println("dial:", err)
 		return &WsClient{}, err
 	}
+	wsClient := WsClient{
+		Url:          url,
+		ReadChannel:  readChannel,
+		WriteChannel: writeChannel,
+		Client:       c,
+	}
 
 	go func() { // receive from remote server and send it to user
 		for {
 			mt, message, err := c.ReadMessage()
 			log.Printf("receive remote server : %s, type: %v ,and ready to send it to user \n", message, mt)
-			if mt != -1 && len(message) > 0 { // no frame
+			if mt != -1 && len(message) > 0 && wsClient.Ready { // no frame
 				readChannel <- message // send it to remote server
 			}
 
@@ -55,10 +62,5 @@ func NewWsClient(url string, requestHeader http.Header) (*WsClient, error) {
 		}
 	}()
 
-	return &WsClient{
-		Url:          url,
-		ReadChannel:  readChannel,
-		WriteChannel: writeChannel,
-		Client:       c,
-	}, err
+	return &wsClient, err
 }

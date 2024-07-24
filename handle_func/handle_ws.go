@@ -32,6 +32,7 @@ func CloseConn(remoteAddress string) {
 		return
 	} else {
 		for _, v := range chanMap {
+			v.wsClient.Ready = false
 			v.Close()
 			err := v.wsConn.Close()
 			if err != nil {
@@ -154,7 +155,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			return err
 		}
 
-		readChannel = NewChannelFromChan(client.ReadChannel, ws)
+		readChannel = NewChannelFromChan(client.ReadChannel, ws, client)
 		AddChannel(remoteAddress, cId, readChannel)
 
 		defer func(ws *websocket.Conn) {

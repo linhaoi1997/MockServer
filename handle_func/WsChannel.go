@@ -6,18 +6,20 @@ import (
 )
 
 type Channel struct {
-	C      chan []byte
-	closed bool
-	mut    sync.Mutex
-	wsConn *websocket.Conn
+	C        chan []byte
+	closed   bool
+	mut      sync.Mutex
+	wsConn   *websocket.Conn
+	wsClient *WsClient
 }
 
-func NewChannelFromChan(channel chan []byte, ws *websocket.Conn) *Channel {
+func NewChannelFromChan(channel chan []byte, ws *websocket.Conn, client *WsClient) *Channel {
 	return &Channel{
-		C:      channel,
-		closed: false,
-		mut:    sync.Mutex{},
-		wsConn: ws,
+		C:        channel,
+		closed:   false,
+		mut:      sync.Mutex{},
+		wsConn:   ws,
+		wsClient: client,
 	}
 }
 
