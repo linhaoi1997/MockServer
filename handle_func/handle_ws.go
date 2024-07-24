@@ -161,7 +161,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 		defer func(ws *websocket.Conn) {
 
 			defer func() {
-				readChannel.Close()
+				//readChannel.Close()
 				//close(client.ReadChannel)
 				close(client.WriteChannel)
 				DeleteChannel(remoteAddress, cId)
