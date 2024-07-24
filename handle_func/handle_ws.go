@@ -25,6 +25,22 @@ var (
 
 var letterRunes = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
+func CloseConn(remoteAddress string) {
+	chanMap, ok := wsMap[remoteAddress]
+	if ok == false {
+		log.Errorf("not found active channel for %s", remoteAddress)
+		return
+	} else {
+		for _, v := range chanMap {
+			err := v.wsConn.Close()
+			if err != nil {
+				return
+			}
+		}
+		wsMap[remoteAddress] = make(map[string]*Channel)
+	}
+}
+
 func SendMsgToChannel(remoteAddress string, msg string, cId string) {
 	chanMap, ok := wsMap[remoteAddress]
 	if ok == false {
@@ -125,8 +141,6 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 		c.Logger().Infof("new header %v", newWsHeader)
 		client, err = NewWsClient(oUrl.String(), newWsHeader)
 
-		readChannel = NewChannelFromChan(client.ReadChannel)
-		AddChannel(remoteAddress, cId, readChannel)
 		if err != nil {
 			c.Logger().Error("ws client connect to target server failed, ", err)
 			return err
@@ -138,6 +152,9 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			fmt.Printf("ws  %s  create error %v \n", cId, err)
 			return err
 		}
+
+		readChannel = NewChannelFromChan(client.ReadChannel, ws)
+		AddChannel(remoteAddress, cId, readChannel)
 
 		defer func(ws *websocket.Conn) {
 
@@ -152,7 +169,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 					return
 				}
 			}()
-
+			c.Logger().Infof("ws %s  close", cId)
 			err = client.Client.Close()
 			if err != nil {
 				c.Logger().Error(err)
@@ -192,6 +209,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 		}()
 
 		for {
+
 			// Read
 			var msg map[string]interface{}
 			mt, bMsg, err := ws.ReadMessage()

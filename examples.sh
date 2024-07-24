@@ -18,7 +18,9 @@ curl -X POST -H "Content-Type: application/json" \
   --data '{"proto":"WS","method":"GET","local_path":"/v5/private","remote_address":"wss://stream-testnet.bybit.com/v5/private","mode":"Transmit"}' \
    127.0.0.1:1323/proxy
 
-
+curl -X POST -H "Content-Type: application/json" \
+  --data '{"remote_address":"wss://stream-testnet.bybit.com/v5/private"}' \
+   127.0.0.1:1323/proxy/delete
 
 # add mark for http
 curl -X POST -H "Content-Type: application/json" \

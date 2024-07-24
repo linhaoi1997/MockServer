@@ -1,6 +1,7 @@
 package handle_func
 
 import (
+	"github.com/gorilla/websocket"
 	"sync"
 )
 
@@ -8,13 +9,15 @@ type Channel struct {
 	C      chan []byte
 	closed bool
 	mut    sync.Mutex
+	wsConn *websocket.Conn
 }
 
-func NewChannelFromChan(channel chan []byte) *Channel {
+func NewChannelFromChan(channel chan []byte, ws *websocket.Conn) *Channel {
 	return &Channel{
 		C:      channel,
 		closed: false,
 		mut:    sync.Mutex{},
+		wsConn: ws,
 	}
 }
 

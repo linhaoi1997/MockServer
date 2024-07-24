@@ -33,6 +33,8 @@ func main() {
 	e.GET("/http_requests", controller.GetHttpRequest)
 	e.GET("/ws_messages", controller.GetWsMessage)
 
+	e.POST("/proxy/delete", controller.DeleteWsConnRequest)
+
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	//if err != nil {
 	//	panic(err)
