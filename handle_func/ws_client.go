@@ -29,10 +29,14 @@ func NewWsClient(url string, requestHeader http.Header) (*WsClient, error) {
 		ReadChannel:  readChannel,
 		WriteChannel: writeChannel,
 		Client:       c,
+		Ready:        true,
 	}
 
 	go func() { // receive from remote server and send it to user
 		for {
+			if !wsClient.Ready {
+				break
+			}
 			mt, message, err := c.ReadMessage()
 			log.Printf("receive remote server : %s, type: %v ,and ready to send it to user \n", message, mt)
 			if mt != -1 && len(message) > 0 && wsClient.Ready { // no frame
