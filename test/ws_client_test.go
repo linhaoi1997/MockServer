@@ -54,7 +54,7 @@ func TestClient(t *testing.T) {
 	})
 
 	// call
-	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/public/spot", nil)
+	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/public/spot", nil, make(chan []byte), make(chan []byte))
 
 	time.Sleep(1)
 	client.WriteChannel <- []byte(`{"name":"yes"}`)
@@ -86,7 +86,7 @@ func TestClient2(t *testing.T) {
 	})
 
 	// call
-	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private", nil)
+	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private", nil, make(chan []byte), make(chan []byte))
 
 	time.Sleep(1)
 	client.WriteChannel <- []byte(`{"name":"hello"}`)
@@ -120,12 +120,12 @@ func TestClient3(t *testing.T) {
 	})
 
 	// call
-	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private", nil)
+	client, _ := handle_func.NewWsClient("ws://127.0.0.1:13232/v5/private", nil, make(chan []byte), make(chan []byte))
 
-	time.Sleep(1)
-	handle_func.SendMsgToChannel("wss://stream.bybit.com/v5/private", "test", "")
-
-	time.Sleep(1)
+	time.Sleep(1 * time.Second)
+	handle_func.ManageWsMap.SendMsgToChannel("wss://stream.bybit.com/v5/private", "test", "")
+	log.Info("send over")
+	time.Sleep(1 * time.Second)
 	msg := <-client.ReadChannel
 	fmt.Println(string(msg))
 }

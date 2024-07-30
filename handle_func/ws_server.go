@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/gommon/log"
+	log "github.com/sirupsen/logrus"
 	"net/url"
 )
 
@@ -28,11 +28,11 @@ func (server *WsServer) Run(c echo.Context) error {
 			}
 		}()
 
-		c.Logger().Infof("ws %s  close", *server.connId)
+		log.Infof("ws %s  close", *server.connId)
 
 		//err := ws.Close()
 		//if err != nil {
-		//	c.Logger().Error(err)
+		//	log.Error(err)
 		//}
 
 	}(server.wsConn)
@@ -49,17 +49,17 @@ func (server *WsServer) Run(c echo.Context) error {
 			if !ok {
 				return
 			}
-			c.Logger().Debugf("proxy server recv from remote server or self define,msg %s", string(bMsg))
+			log.Debugf("proxy server recv from remote server or self define,msg %s", string(bMsg))
 
 			err := json.Unmarshal(bMsg, &msg)
 			if err != nil || len(bMsg) == 0 {
-				c.Logger().Error(bMsg)
-				c.Logger().Error(err)
+				log.Error(bMsg)
+				log.Error(err)
 			} else {
 				SaveMsg(*server.connId, server.originUrl, false, msg)
 				err = server.wsConn.WriteMessage(websocket.TextMessage, bMsg)
 				if err != nil {
-					c.Logger().Error(err)
+					log.Error(err)
 					return
 				}
 			}
@@ -75,15 +75,15 @@ func (server *WsServer) Run(c echo.Context) error {
 		var msg map[string]interface{}
 		mt, bMsg, err := server.wsConn.ReadMessage()
 		if err != nil {
-			c.Logger().Error(err)
+			log.Error(err)
 			return nil
 		}
 
-		c.Logger().Debugf("proxy server recv from user ,msg %s, type %v ", string(bMsg), mt)
+		log.Debugf("proxy server recv from user ,msg %s, type %v ", string(bMsg), mt)
 		if mt != -1 && len(bMsg) > 0 {
 			err = json.Unmarshal(bMsg, &msg)
 			if err != nil {
-				c.Logger().Error(err)
+				log.Error(err)
 			} else {
 				SaveMsg(*server.connId, server.originUrl, false, msg)
 			}

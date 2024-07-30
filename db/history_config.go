@@ -34,3 +34,25 @@ func (r *RequestConfigBody) Validate() error {
 	validate := validator.New()
 	return validate.Struct(r)
 }
+
+type RequestConfigChangeRule struct {
+	gorm.Model
+	ID         *uint64 `gorm:"column:id;autoIncrement;uniqueIndex"`
+	Name       string  `json:"name" gorm:"index:idx_key"`
+	Key        string  `json:"key" gorm:"index:idx_key"`
+	Value      string  `json:"value" gorm:"index:idx_key"`
+	FromClient bool    `json:"from_client" gorm:"index:idx_key"`
+
+	RequestConfigBodyId int               `json:"request_config_body_id" gorm:"index"`
+	RequestConfigBody   RequestConfigBody `gorm:"foreignKey:RequestConfigBodyId"`
+	CreatedAt           *time.Time
+}
+
+func (RequestConfigChangeRule) TableName() string {
+	return "history_config"
+}
+
+func (r *RequestConfigChangeRule) Validate() error {
+	validate := validator.New()
+	return validate.Struct(r)
+}

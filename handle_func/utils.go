@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/bitly/go-simplejson"
 	"github.com/labstack/echo/v4"
+	log "github.com/sirupsen/logrus"
 	"github.com/tidwall/sjson"
 	"io"
 	"net/http"
@@ -36,7 +37,7 @@ func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{
 		if strVal, ok := value.(map[string]interface{}); ok {
 			newMap[key] = strVal
 		} else {
-			fmt.Printf("Failed to convert value for key %s to map[string]string\n", key)
+			log.Errorf("Failed to convert value for key %s to map[string]string\n", key)
 		}
 	}
 
@@ -55,9 +56,9 @@ func convertMapMM(oMap *map[string]interface{}) *map[string]map[string]map[strin
 		if strVal, ok := value.(map[string]interface{}); ok {
 			subMap := *convertMapM(&strVal)
 			newMap[key] = subMap
-			fmt.Println(newMap)
+			log.Info(newMap)
 		} else {
-			fmt.Printf("Failed to convert value for key %s to map[string]string\n", key)
+			log.Errorf("Failed to convert value for key %s to map[string]string\n", key)
 		}
 	}
 
@@ -79,7 +80,7 @@ func getReqParam(c echo.Context) (string, error) {
 	} else {
 		rBytes, err = io.ReadAll(c.Request().Body)
 		if err != nil {
-			c.Logger().Error("read http body failed err:", err)
+			log.Error("read http body failed err:", err)
 			return "", err
 		}
 	}

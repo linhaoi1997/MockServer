@@ -66,8 +66,10 @@ func TestProxyHttpReplace(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	channel := handle_func.NewChannel()
-	handle_func.AddChannel("wss://stream.bybit.com/v5/private", "123asdasd", channel)
+	channel := make(chan []byte)
+	cId, remoteAddress := "123asdasd", "wss://stream.bybit.com/v5/private"
+	server := handle_func.NewWsServer(nil, &cId, &remoteAddress, nil, &channel, nil)
+	handle_func.ManageWsMap.AddServer(server)
 
 	if assert.NoError(t, useFunc(c)) {
 		assert.Equal(t, rec.Code, 200)
@@ -75,7 +77,7 @@ func TestProxyHttpReplace(t *testing.T) {
 		j, _ := simplejson.NewFromReader(rec.Body)
 		retCode, _ := j.Get("retCode").Int()
 		assert.Equal(t, retCode, 1)
-		wsMsg := <-channel.C
+		wsMsg := <-channel
 		fmt.Println(string(wsMsg))
 		assert.True(t, len(wsMsg) > 0)
 	}

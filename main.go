@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	"github.com/labstack/gommon/log"
+	log "github.com/sirupsen/logrus"
 	"mockServer/controller"
 	"mockServer/handle_func"
 )
@@ -13,10 +13,11 @@ func main() {
 
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
-	if l, ok := e.Logger.(*log.Logger); ok {
-		l.SetHeader("${time_rfc3339_nano} ${level} ${short_file} ${line}: ")
-	}
-	e.Logger.SetLevel(log.DEBUG)
+	//if l, ok := e.Logger.(*log.Logger); ok {
+	//	l.SetHeader("${time_rfc3339_nano} ${level} ${short_file} ${line}: ")
+	//}
+	log.SetFormatter(&log.JSONFormatter{})
+	//e.Logger.SetLevel(log.DebugLevel)
 	//e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 	//	return func(c echo.Context) error {
 	//		return next(c)
