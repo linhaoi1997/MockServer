@@ -200,7 +200,7 @@ func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceP
 						wsMessageStr, err = setJsonValue(wsMessageStr, &wsReplaceParams, envParams)
 						c.Logger().Infof("send msg %s to %s", wsMessageStr, remoteAddress)
 					}
-					SendMsgToChannel(*result.RelatedWsUrl, wsMessageStr, "")
+					ManageWsMap.SendMsgToChannel(*result.RelatedWsUrl, wsMessageStr, "")
 				}
 			}
 		}()

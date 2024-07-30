@@ -6,7 +6,8 @@ import (
 )
 
 type DeleteConnRequest struct {
-	RemoteAddress string `json:"remote_address"`
+	RemoteAddress *string `json:"remote_address"`
+	ConnId        string  `json:"conn_id" default:""`
 }
 
 func DeleteWsConnRequest(c echo.Context) error {
@@ -15,6 +16,6 @@ func DeleteWsConnRequest(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	handle_func.CloseConn(rb.RemoteAddress)
+	handle_func.ManageWsMap.CloseConn(*rb.RemoteAddress, rb.ConnId)
 	return c.JSON(200, "{'result':200}")
 }

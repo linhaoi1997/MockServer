@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/gommon/log"
+	//"github.com/labstack/gommon/log"
 	"math/rand"
 	"mockServer/db"
 	"net/http"
@@ -16,79 +16,17 @@ import (
 )
 
 var (
-	up    = websocket.Upgrader{}
-	wsMap = make(map[string]map[string]*Channel)
+	up          = websocket.Upgrader{}
+	ManageWsMap = WsMap{
+		wsMap: make(map[string]map[string]*WsServer),
+	}
+
 	//proxyUrl = "wss://stream-testnet.bybit.com/v5/public/spot"
 	//lastMId   = make(map[string]int64)
 	//lastMTime = make(map[string]time.Time)
 )
 
 var letterRunes = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
-
-func CloseConn(remoteAddress string) {
-	chanMap, ok := wsMap[remoteAddress]
-	if ok == false {
-		log.Errorf("not found active channel for %s", remoteAddress)
-		return
-	} else {
-		for _, v := range chanMap {
-			v.wsClient.Ready = false
-			err := v.wsConn.Close()
-			if err != nil {
-				return
-			}
-		}
-		wsMap[remoteAddress] = make(map[string]*Channel)
-	}
-}
-
-func SendMsgToChannel(remoteAddress string, msg string, cId string) {
-	chanMap, ok := wsMap[remoteAddress]
-	if ok == false {
-		log.Errorf("not found active channel for %s", remoteAddress)
-	}
-	if cId == "" {
-		for _, channel := range chanMap {
-			channel.Send([]byte(msg))
-		}
-	} else {
-		channel, ok := wsMap[remoteAddress][cId]
-		if ok == false {
-			log.Errorf("not found active channel for %s cId %s", remoteAddress, cId)
-		}
-		channel.Send([]byte(msg))
-	}
-}
-
-func AddChannel(remoteAddress string, connId string, channel *Channel) {
-	_, ok := wsMap[remoteAddress]
-	if ok == false {
-		wsMap[remoteAddress] = make(map[string]*Channel)
-	}
-
-	_, ok = wsMap[remoteAddress][connId]
-	if ok == true {
-		log.Errorf("same connId channel for %s", connId)
-	}
-
-	wsMap[remoteAddress][connId] = channel
-}
-
-func DeleteChannel(remoteAddress string, connId string) {
-	_, ok := wsMap[remoteAddress]
-	if ok == false {
-		log.Errorf("not found channel for %s", remoteAddress)
-		return
-	}
-
-	_, ok = wsMap[remoteAddress][connId]
-	if ok == false {
-		log.Errorf("not found connId channel for %s", connId)
-		return
-	}
-
-	delete(wsMap[remoteAddress], connId)
-}
 
 func RandStringRunes(n int) string {
 	b := make([]rune, n)
@@ -124,12 +62,13 @@ func ContainsString(slice []string, val string) bool {
 func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 	return func(c echo.Context) error {
 		var (
-			cId         = RandStringRunes(24)
-			err         error
-			oUrl        *url.URL
-			client      *WsClient
-			readChannel *Channel
+			cId          = RandStringRunes(24)
+			err          error
+			oUrl         *url.URL
+			readChannel  = make(chan []byte) // to user
+			writeChannel = make(chan []byte) // from user
 		)
+
 		oUrl, err = CreateUrl(remoteAddress, c.Request().URL)
 
 		newWsHeader := make(http.Header)
@@ -140,7 +79,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			}
 		}
 		c.Logger().Infof("new header %v", newWsHeader)
-		client, err = NewWsClient(oUrl.String(), newWsHeader)
+		client, err := NewWsClient(oUrl.String(), newWsHeader, readChannel, writeChannel) // client 暂时不需要操作，需要操作再指定出来
 
 		if err != nil {
 			c.Logger().Error("ws client connect to target server failed, ", err)
@@ -154,82 +93,11 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			return err
 		}
 
-		readChannel = NewChannelFromChan(client.ReadChannel, ws, client)
-		AddChannel(remoteAddress, cId, readChannel)
+		server := NewWsServer(ws, &cId, &remoteAddress, oUrl, &readChannel, &writeChannel)
 
-		defer func(ws *websocket.Conn) {
-
-			defer func() {
-				//readChannel.Close()
-				//close(client.ReadChannel)
-				close(client.WriteChannel)
-				DeleteChannel(remoteAddress, cId)
-				err := client.Client.Close()
-				if err != nil {
-					fmt.Printf("close remote ws  error %v \n", err)
-					return
-				}
-			}()
-			c.Logger().Infof("ws %s  close", cId)
-			err = client.Client.Close()
-			if err != nil {
-				c.Logger().Error(err)
-			}
-
-			err := ws.Close()
-			if err != nil {
-				c.Logger().Error(err)
-			}
-
-		}(ws)
-
-		go func() { // recv from remote server and send it to ws client
-			for {
-				// Write
-				var msg map[string]interface{}
-				bMsg, ok := <-client.ReadChannel
-				if !ok {
-					return
-				}
-				c.Logger().Debugf("proxy server recv from remote server or self define,msg %s", string(bMsg))
-
-				err = json.Unmarshal(bMsg, &msg)
-				if err != nil || len(bMsg) == 0 {
-					c.Logger().Error(bMsg)
-					c.Logger().Error(err)
-				} else {
-					SaveMsg(cId, oUrl, false, msg)
-					err = ws.WriteMessage(websocket.TextMessage, bMsg)
-					if err != nil {
-						c.Logger().Error(err)
-						return
-					}
-				}
-				//time.Sleep(time.Millisecond) // 可以去掉
-			}
-		}()
-
-		for {
-
-			// Read
-			var msg map[string]interface{}
-			mt, bMsg, err := ws.ReadMessage()
-			if err != nil {
-				c.Logger().Error(err)
-				return nil
-			}
-
-			c.Logger().Debugf("proxy server recv from user ,msg %s, type %v ", string(bMsg), mt)
-			if mt != -1 && len(bMsg) > 0 {
-				err = json.Unmarshal(bMsg, &msg)
-				if err != nil {
-					c.Logger().Error(err)
-				} else {
-					SaveMsg(cId, oUrl, true, msg)
-				}
-			}
-			client.WriteChannel <- bMsg
-		}
+		err = server.Run(c)
+		client.Close() // close proxy client
+		return err
 	}
 
 }
@@ -328,7 +196,7 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			err         error
 			readChannel = NewChannel()
 		)
-		AddChannel(req.RemoteAddress, cId, readChannel)
+		//AddChannel(req.RemoteAddress, cId, readChannel)
 
 		ws, err := up.Upgrade(c.Response(), c.Request(), nil)
 		if err != nil {
@@ -339,7 +207,7 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 		defer func(ws *websocket.Conn) {
 			err := ws.Close()
 			readChannel.Close()
-			DeleteChannel(req.RemoteAddress, cId)
+			//DeleteChannel(req.RemoteAddress, cId)
 			if err != nil {
 				c.Logger().Error(err)
 			}
