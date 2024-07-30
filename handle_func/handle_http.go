@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/gommon/log"
+	log "github.com/sirupsen/logrus"
 	"io"
 	"mockServer/db"
 	"net/http"
@@ -59,15 +59,15 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 	)
 	httpUrl, e := CreateUrl(remoteAddress, c.Request().URL)
 	if e != nil {
-		c.Logger().Error(e)
+		log.Error(e)
 		return resp, sBody, err
 	}
-	c.Logger().Infof("http proxy request to %s start", remoteAddress)
+	log.Infof("http proxy request to %s start", remoteAddress)
 
 	// read request body
 	rBytes, err = io.ReadAll(c.Request().Body)
 	if err != nil {
-		c.Logger().Error("read http body failed err:", err)
+		log.Error("read http body failed err:", err)
 		return resp, sBody, err
 	}
 	rBody = string(rBytes)
@@ -75,7 +75,7 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 	// prepare send request
 	req, err = http.NewRequest(c.Request().Method, httpUrl.String(), bytes.NewBuffer(rBytes))
 	if err != nil {
-		c.Logger().Error("prepare send http failed err:", err)
+		log.Error("prepare send http failed err:", err)
 		return resp, sBody, err
 	}
 
@@ -89,16 +89,16 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 	// send http request
 	resp, err = client.Do(req)
 	if err != nil {
-		c.Logger().Error("send http failed err:", err)
+		log.Error("send http failed err:", err)
 		return resp, sBody, err
 	}
 
-	c.Logger().Infof("http proxy request to %s end", remoteAddress)
+	log.Infof("http proxy request to %s end", remoteAddress)
 
 	// read body
 	sBytes, err = io.ReadAll(resp.Body)
 	if err != nil {
-		c.Logger().Error("response read failed err:", err)
+		log.Error("response read failed err:", err)
 		return resp, sBody, err
 	}
 	sBody = string(sBytes)
@@ -116,13 +116,13 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 
 func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
 	return func(c echo.Context) error {
-		c.Logger().Info("transmit start")
+		log.Info("transmit start")
 		resp, sBody, err := makeRequest(c, remoteAddress)
 		if err != nil {
 			return err
 		}
 
-		c.Logger().Info("resp body", sBody)
+		log.Info("resp body", sBody)
 
 		//c.Response().Header().Set("Transfer-Encoding", "chunked")
 		//c.Response().Header().Del("content-length")
@@ -192,13 +192,13 @@ func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceP
 
 		// send msg to related url
 		go func() {
-			c.Logger().Infof("RelatedWsUrl %s", *result.RelatedWsUrl)
+			log.Infof("RelatedWsUrl %s", *result.RelatedWsUrl)
 
 			if result.RelatedWsUrl != nil && len(wsMessageStrings) > 0 {
 				for _, wsMessageStr := range wsMessageStrings {
 					if wsReplaceParams != nil {
 						wsMessageStr, err = setJsonValue(wsMessageStr, &wsReplaceParams, envParams)
-						c.Logger().Infof("send msg %s to %s", wsMessageStr, remoteAddress)
+						log.Infof("send msg %s to %s", wsMessageStr, remoteAddress)
 					}
 					ManageWsMap.SendMsgToChannel(*result.RelatedWsUrl, wsMessageStr, "")
 				}

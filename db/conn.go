@@ -2,7 +2,7 @@ package db
 
 import (
 	"fmt"
-	"github.com/labstack/gommon/log"
+	log "github.com/sirupsen/logrus"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

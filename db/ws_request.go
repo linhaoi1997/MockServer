@@ -2,7 +2,7 @@ package db
 
 import (
 	"encoding/json"
-	"fmt"
+	log "github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 	"time"
 )
@@ -22,5 +22,5 @@ type WsMessage struct {
 
 func (r *WsMessage) Print() {
 	res, _ := json.Marshal(r)
-	fmt.Println(string(res))
+	log.Info(string(res))
 }

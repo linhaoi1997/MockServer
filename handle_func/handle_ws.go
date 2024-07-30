@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
+	log "github.com/sirupsen/logrus"
 	//"github.com/labstack/gommon/log"
 	"math/rand"
 	"mockServer/db"
@@ -78,14 +79,14 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 				newWsHeader[k] = v
 			}
 		}
-		c.Logger().Infof("new header %v", newWsHeader)
+		log.Infof("new header %v", newWsHeader)
 		client, err := NewWsClient(oUrl.String(), newWsHeader, readChannel, writeChannel) // client 暂时不需要操作，需要操作再指定出来
 
 		if err != nil {
-			c.Logger().Error("ws client connect to target server failed, ", err)
+			log.Error("ws client connect to target server failed, ", err)
 			return err
 		}
-		fmt.Printf("ws conn %s init \n", cId)
+		log.Infof("ws conn %s init \n", cId)
 
 		ws, err := up.Upgrade(c.Response(), c.Request(), nil)
 		if err != nil {
@@ -209,7 +210,7 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			readChannel.Close()
 			//DeleteChannel(req.RemoteAddress, cId)
 			if err != nil {
-				c.Logger().Error(err)
+				log.Error(err)
 			}
 		}(ws)
 
@@ -220,11 +221,11 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 				if !ok {
 					return
 				}
-				c.Logger().Debugf("server recv from self define,msg %s", string(bMsg))
+				log.Debugf("server recv from self define,msg %s", string(bMsg))
 
 				err = ws.WriteMessage(websocket.TextMessage, bMsg)
 				if err != nil {
-					c.Logger().Error(err)
+					log.Error(err)
 					return
 				}
 			}
@@ -234,24 +235,24 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			// Read
 			mt, bMsg, err := ws.ReadMessage()
 			if err != nil {
-				c.Logger().Error(err)
+				log.Error(err)
 				return nil
 			}
 
 			msg := string(bMsg)
 			envParams := make(map[string]interface{})
 			envParams["req_params"] = msg
-			c.Logger().Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
+			log.Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
 			if mt != -1 && len(bMsg) > 0 {
 
 				if err != nil {
-					c.Logger().Error(err)
+					log.Error(err)
 				} else {
 					findMark := false
 					for _, markConfig := range markConfigs {
 						if strings.Contains(msg, markConfig.KeyWord) {
 							findMark = true
-							c.Logger().Debugf("match keyword %s", markConfig.KeyWord)
+							log.Debugf("match keyword %s", markConfig.KeyWord)
 							for index, formatMsg := range markConfig.ServerMessages {
 								// replace 根据数据replace
 								replaceParams, _ := markConfig.ReplaceParams[markConfig.ServerKeyWordList[index]]
@@ -262,7 +263,7 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 								}
 								err := ws.WriteMessage(websocket.TextMessage, []byte(formatMsg))
 								if err != nil {
-									c.Logger().Error(err)
+									log.Error(err)
 								}
 							}
 							break
@@ -270,10 +271,10 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 					}
 					if findMark == false {
 						errMsg := fmt.Sprintf("unknown msg %s", msg)
-						c.Logger().Error(errMsg)
+						log.Error(errMsg)
 						err := ws.WriteMessage(websocket.TextMessage, []byte(errMsg))
 						if err != nil {
-							c.Logger().Error(err)
+							log.Error(err)
 						}
 					}
 

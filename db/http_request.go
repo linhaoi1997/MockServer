@@ -2,7 +2,7 @@ package db
 
 import (
 	"encoding/json"
-	"fmt"
+	log "github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 	"net/http"
 	"time"
@@ -28,5 +28,5 @@ type HttpRequest struct {
 func (request *HttpRequest) Print() {
 	res, _ := json.Marshal(request)
 
-	fmt.Println(string(res))
+	log.Info(string(res))
 }

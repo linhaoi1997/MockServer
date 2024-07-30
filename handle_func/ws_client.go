@@ -2,7 +2,7 @@ package handle_func
 
 import (
 	"github.com/gorilla/websocket"
-	"log"
+	log "github.com/sirupsen/logrus"
 	"net/http"
 	"time"
 )
@@ -16,6 +16,7 @@ type WsClient struct {
 }
 
 func (c *WsClient) Close() {
+
 	c.Ready = false
 	err := c.Client.Close()
 	if err != nil {
