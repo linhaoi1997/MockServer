@@ -120,8 +120,8 @@ type MarkConfig struct {
 func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Context) error, error) {
 	// 查找所有相关联mark
 	results := new([]db.WsMessage)
-	err := db.Conn.Model(&db.WsMessage{}).Distinct("id", "mark", "ws_message", "key_word").
-		Where("url = ? and from_client = TRUE and mark is not null", req.RemoteAddress).Find(&results).Error
+	err := db.Conn.Model(&db.WsMessage{}).Distinct("id", "mark", "ws_message", "key_word"). //todo： bug key word is wrong
+												Where("url = ? and from_client = TRUE and mark is not null", req.RemoteAddress).Find(&results).Error
 
 	if err != nil {
 		return nil, err

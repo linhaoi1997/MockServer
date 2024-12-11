@@ -10,6 +10,7 @@ import (
 	"github.com/tidwall/sjson"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 )
@@ -70,10 +71,20 @@ func getReqParam(c echo.Context) (string, error) {
 	var rBytes []byte
 	var rBody string
 	var err error
+
 	// get 和 post请求参数不同
 	if c.Request().Method == http.MethodGet {
 		queryParams := c.QueryParams()
-		rBytes, err = json.Marshal(queryParams)
+		var params = make(map[string]interface{})
+		for k, v := range queryParams { // 因为是list
+			if len(v) == 1 {
+				params[k] = v[0]
+			} else {
+				params[k] = v
+			}
+		}
+
+		rBytes, err = json.Marshal(params)
 		if err != nil {
 			return "", err
 		}
@@ -93,32 +104,36 @@ func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[
 	if params != nil {
 		for k, v := range *params {
 			// handle variable from request
-			if strings.HasPrefix(k, "$") {
-				reader, err := simplejson.NewFromReader(strings.NewReader(reqParams))
-				if err != nil {
-					return "", err
-				}
-				v = reader.Get(k[1:]).Interface()
-				if v == nil {
-					return "", errors.New(fmt.Sprintf("params %s cannot find key %s", reqParams, k))
-				}
-			}
-			// handle time params
-			if strings.HasPrefix(k, "@") {
-				ks := strings.Split(k, "_")
-				switch ks[0] {
-				case "nano":
-					v = time.Now().Nanosecond()
-				case "mill":
-					v = time.Now().UnixMilli()
-				case "micro":
-					v = time.Now().UnixNano()
-				default:
-					v = time.Now().Unix()
-				}
+			if reflect.TypeOf(v).Name() == "string" {
+				var stringV = v.(string)
 
-				if len(ks) > 1 && ks[len(ks)-1] == "string" {
-					v, _ = v.(string)
+				if strings.HasPrefix(stringV, "$") {
+					reader, err := simplejson.NewFromReader(strings.NewReader(reqParams))
+					if err != nil {
+						return "", err
+					}
+					v = reader.Get(stringV[1:]).Interface()
+					if v == nil {
+						return "", errors.New(fmt.Sprintf("params %s cannot find key %s", reqParams, k))
+					}
+				}
+				// handle time params
+				if strings.HasPrefix(stringV, "@") {
+					ks := strings.Split(stringV, "_")
+					switch ks[0] {
+					case "nano":
+						v = time.Now().Nanosecond()
+					case "mill":
+						v = time.Now().UnixMilli()
+					case "micro":
+						v = time.Now().UnixNano()
+					default:
+						v = time.Now().Unix()
+					}
+
+					if len(ks) > 1 && ks[len(ks)-1] == "string" {
+						v, _ = v.(string)
+					}
 				}
 			}
 
