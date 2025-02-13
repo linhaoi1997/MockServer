@@ -27,6 +27,7 @@ func main() {
 
 	e.GET("/proxy", handle_func.GetProxy)              // get current proxy rules
 	e.POST("/proxy", handle_func.MakeProxy(config, e)) // add current proxy rules
+	e.POST("/config", handle_func.ChangeConfig)
 
 	e.GET("/proxy/mark", controller.GetMark)
 	e.POST("/proxy/mark", controller.Mark)

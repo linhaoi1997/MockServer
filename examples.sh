@@ -15,10 +15,6 @@ curl -X POST -H "Content-Type: application/json" \
   127.0.0.1:1323/v5/order/create
 
 
-curl -X POST -H "Content-Type: application/json" \
-  --data '{"proto":"HTTP","method":"GET","local_path":"/v3/*","remote_address":"https://api-testnet.bybit.com","mode":"Transmit"}'  \
-  127.0.0.1:1323/proxy
-
 # add transmit for ws
 
 curl -X POST -H "Content-Type: application/json" \

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/bitly/go-simplejson"
+	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 	log "github.com/sirupsen/logrus"
 	"github.com/tidwall/sjson"
@@ -14,6 +15,32 @@ import (
 	"strings"
 	"time"
 )
+
+type GlobalConfig struct {
+	SaveRequest bool `json:"save_request" validate:"required"`
+}
+
+func (r *GlobalConfig) Validate() error {
+	validate := validator.New()
+	return validate.Struct(r)
+}
+
+var Config = new(GlobalConfig)
+
+func ChangeConfig(c echo.Context) error {
+	config := new(GlobalConfig)
+	err := c.Bind(config)
+	if err != nil {
+		return err
+	}
+	err = config.Validate()
+	if err != nil {
+		return err
+	}
+	Config = config
+
+	return c.String(200, `{"result":"success"}`)
+}
 
 func convertMap(oMap *map[string]interface{}) *map[string]interface{} {
 	newMap := make(map[string]interface{})

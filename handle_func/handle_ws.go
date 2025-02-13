@@ -38,6 +38,9 @@ func RandStringRunes(n int) string {
 }
 
 func SaveMsg(cId string, url *url.URL, fromClient bool, msg map[string]interface{}) {
+	if !Config.SaveRequest {
+		return
+	}
 	sUrl := url.String()
 	err := db.Conn.Create(&db.WsMessage{
 		ConnId:     &cId,

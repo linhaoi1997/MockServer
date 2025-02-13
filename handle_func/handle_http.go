@@ -15,6 +15,9 @@ import (
 )
 
 func saveHttpRequest(req *http.Request, resp *http.Response, rBody *string, sBody *string) error {
+	if !Config.SaveRequest {
+		return nil
+	}
 	var (
 		uri    = req.URL.String()
 		path   = req.URL.Path
