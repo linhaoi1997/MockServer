@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"fmt"
 	"github.com/labstack/echo/v4"
 	"mockServer/handle_func"
 )
@@ -18,4 +19,14 @@ func DeleteWsConnRequest(c echo.Context) error {
 	}
 	handle_func.ManageWsMap.CloseConn(*rb.RemoteAddress, rb.ConnId)
 	return c.JSON(200, "{'result':200}")
+}
+
+func GetWsConnections(c echo.Context) error {
+	results := handle_func.ManageWsMap.AllConnections()
+	fmt.Println(results)
+	//result, err := json.Marshal(results)
+	//if err != nil {
+	//	return err
+	//}
+	return c.JSON(200, results)
 }

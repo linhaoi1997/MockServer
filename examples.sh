@@ -107,6 +107,13 @@ curl -X POST -H "Content-Type: application/json" \
   --data '{"remote_address":"wss://stream-testnet.bybit.com/v5/private"}'  \
   127.0.0.1:1323/proxy/delete
 
+curl -k -X POST -H "Content-Type: application/json" \
+  --data '{"remote_address":"wss://stream-testnet.bybit.com/v5/private","conn_id":"YTMAmdKtYpEhAQCAskXhhZNu"}'  \
+  https://127.0.0.1:1324/proxy/delete
+
+curl -X POST -H "Content-Type: application/json" \
+  127.0.0.1:1323/proxy/connections
+
 # local records & debug
 curl -X GET -H "Content-Type: application/json"  127.0.0.1:1323/proxy
 

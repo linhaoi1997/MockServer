@@ -111,6 +111,20 @@ type WsMap struct {
 	wsMap map[string]map[string]*WsServer
 }
 
+func (m *WsMap) AllConnections() map[string][]string {
+	results := make(map[string][]string)
+	for remoteAddress, conns := range m.wsMap {
+		if results[remoteAddress] == nil {
+			results[remoteAddress] = make([]string, 0)
+		}
+		for _, conn := range conns {
+			results[remoteAddress] = append(results[remoteAddress], *conn.connId)
+		}
+
+	}
+	return results
+}
+
 func (m *WsMap) FindConn(remoteAddress string, connId string) []*WsServer {
 	servers := make([]*WsServer, 4)
 	chanMap, ok := m.wsMap[remoteAddress]
