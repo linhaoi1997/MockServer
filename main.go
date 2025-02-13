@@ -47,7 +47,7 @@ func main() {
 	//e.Logger.Fatal(e.Start("127.0.0.1:1323"))
 	e.Logger.Fatal(
 		e.StartTLS(
-			fmt.Sprintf("%s:%s", "0.0.0.0", 1324), "cert.pem", "key.pem",
+			fmt.Sprintf("%s:%s", "0.0.0.0", "1324"), "cert.pem", "key.pem",
 		),
 	)
 }
