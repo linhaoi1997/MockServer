@@ -23,9 +23,7 @@ func (server *WsServer) Run(c echo.Context) error {
 	defer func(ws *websocket.Conn) {
 
 		defer func() {
-			//if server.closed == false {
 			ManageWsMap.DeleteServer(server)
-			//}
 		}()
 
 		log.Infof("ws %s  close", *server.connId)
