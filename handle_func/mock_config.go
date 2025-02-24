@@ -72,6 +72,20 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 		useFunc := MakeHttpMock(&params)
 		e.Add(r.Method, r.LocalPath, useFunc)
 
+	} else if r.Mode == db.MockWs {
+		var params db.MockWsParams
+		jsonParams, err := json.Marshal(*r.Params)
+		if err != nil {
+			return err
+		}
+
+		err = json.Unmarshal(jsonParams, &params)
+		if err != nil {
+			return err
+		}
+
+		useFunc := MakeWsMock(&params)
+		e.Add(r.Method, r.LocalPath, useFunc)
 	}
 
 	err = db.Conn.Create(r).Error

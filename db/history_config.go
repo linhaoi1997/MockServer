@@ -11,7 +11,7 @@ const (
 	ReplaceFromHistory   = "ReplaceFromHistory"   // 从最近一次历史接口获取数据，并针对json进行改动
 	ReplaceWsFromHistory = "ReplaceWsFromHistory" // 从最近一次历史接口获取数据，并针对json进行改动
 	MockHttp             = "MockHttp"             // 自定义http的回包，及对应ws mock的数据, 配合transmit模式，匹配不到
-	//MockWs               = "MockWs"               // 自定义ws的回包，及对应ws mock的数据，配合transmit模式
+	MockWs               = "MockWs"               // 自定义ws的回包，及对应ws mock的数据，配合transmit模式
 	//ReplaceAllFromHistory = "ReplaceAllFromHistory" // 从最近一次历史接口获取数据，并且并针对json进行改动
 )
 
@@ -21,6 +21,7 @@ type ReplaceParam struct {
 }
 
 type MockWsParams struct {
+	Url        string    `json:"url"`         // 标记本连接属于哪个url
 	KeyWord    string    `json:"key_word"`    // 匹配包含这个key word的消息，匹配不到放弃
 	WsMessages []WsParam `json:"ws_messages"` // 可以往本url和其他url发回包的ws消息
 }

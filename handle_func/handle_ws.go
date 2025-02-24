@@ -293,3 +293,93 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 	}, nil
 
 }
+
+var WsMockConfig = make(map[string][]db.MockWsParams)
+
+func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
+	WsMockConfig[req.Url] = append(WsMockConfig[req.Url], *req)
+
+	return func(c echo.Context) error {
+		var (
+			cId = RandStringRunes(24)
+		)
+
+		ws, err := up.Upgrade(c.Response(), c.Request(), nil)
+
+		readChannel, writeChannel := make(chan []byte), make(chan []byte)
+		server := NewWsServer(ws, &cId, &req.Url, nil, &readChannel, &writeChannel)
+		ManageWsMap.AddServer(server)
+
+		if err != nil {
+			fmt.Printf("ws  %s  create error %v \n", cId, err)
+			return err
+		}
+
+		defer func(ws *websocket.Conn) {
+			ManageWsMap.DeleteServer(server)
+		}(ws)
+
+		go func() { // for self define msg
+			for {
+				// Write
+				bMsg, ok := <-readChannel
+				if !ok {
+					return
+				}
+				log.Debugf("server recv from self define,msg %s", string(bMsg))
+
+				err = ws.WriteMessage(websocket.TextMessage, bMsg)
+				if err != nil {
+					log.Error(err)
+					return
+				}
+			}
+		}()
+
+		for {
+			// Read
+			mt, bMsg, err := ws.ReadMessage()
+			if err != nil {
+				log.Error(err)
+				return nil
+			}
+
+			msg := string(bMsg)
+			envParams := make(map[string]interface{})
+			envParams["req_params"] = msg
+			log.Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
+			if mt != -1 && len(bMsg) > 0 {
+				if err != nil {
+					log.Error(err)
+				} else {
+					findMark := false
+					for _, wsParams := range WsMockConfig[req.Url] {
+						if strings.Contains(msg, wsParams.KeyWord) {
+							findMark = true
+							log.Debugf("match keyword %s", wsParams.KeyWord)
+
+							for _, wsMessage := range wsParams.WsMessages {
+								if wsMessage.ReplaceParams != nil {
+									wsMessage.Data, err = setJsonValue(wsMessage.Data, convertReplaceParam(wsMessage.ReplaceParams), envParams)
+									if err != nil {
+										log.Error(err)
+									}
+								}
+								ManageWsMap.SendMsgToChannel(wsMessage.Url, wsMessage.Data, "")
+							}
+							break
+						}
+					}
+					if findMark == false {
+						errMsg := fmt.Sprintf("unknown msg %s", msg)
+						log.Error(errMsg)
+						err := ws.WriteMessage(websocket.TextMessage, []byte(errMsg))
+						if err != nil {
+							log.Error(err)
+						}
+					}
+				}
+			}
+		}
+	}
+}

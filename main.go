@@ -37,7 +37,8 @@ func main() {
 	e.GET("/ws_messages", controller.GetWsMessage)
 
 	e.DELETE("/proxy/delete", controller.DeleteWsConnRequest)
-	e.POST("/proxy/connections", controller.GetWsConnections)
+	e.DELETE("/proxy/ws/delete", controller.DeleteWsMock)
+	e.GET("/proxy/connections", controller.GetWsConnections)
 
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	//if err != nil {
