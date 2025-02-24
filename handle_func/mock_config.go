@@ -1,6 +1,7 @@
 package handle_func
 
 import (
+	"encoding/json"
 	"github.com/labstack/echo/v4"
 	"github.com/mitchellh/mapstructure"
 	"mockServer/db"
@@ -30,7 +31,12 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 			e.Add(r.Method, r.LocalPath, MakeWebSocketTransmit(r.RemoteAddress))
 		}
 	} else if r.Mode == db.ReplaceFromHistory {
-		useFunc, err := MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, convertMapM(r.Params), r.Mark)
+		params := make(map[string]map[string]interface{})
+		err = mapstructure.Decode(r.Params, &params)
+		if err != nil {
+			return err
+		}
+		useFunc, err := MakeHttpReplaceFromHistory(r.RemoteAddress, r.LocalPath, &params, r.Mark)
 		if err != nil {
 			return err
 		}
@@ -51,6 +57,21 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 			return err
 		}
 		e.Add(r.Method, r.LocalPath, useFunc)
+	} else if r.Mode == db.MockHttp {
+		var params db.MockHttpParams
+		jsonParams, err := json.Marshal(*r.Params)
+		if err != nil {
+			return err
+		}
+
+		err = json.Unmarshal(jsonParams, &params)
+		if err != nil {
+			return err
+		}
+
+		useFunc := MakeHttpMock(&params)
+		e.Add(r.Method, r.LocalPath, useFunc)
+
 	}
 
 	err = db.Conn.Create(r).Error

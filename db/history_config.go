@@ -10,8 +10,45 @@ const (
 	Transmit             = "Transmit"             // 透传
 	ReplaceFromHistory   = "ReplaceFromHistory"   // 从最近一次历史接口获取数据，并针对json进行改动
 	ReplaceWsFromHistory = "ReplaceWsFromHistory" // 从最近一次历史接口获取数据，并针对json进行改动
+	MockHttp             = "MockHttp"             // 自定义http的回包，及对应ws mock的数据, 配合transmit模式，匹配不到
+	//MockWs               = "MockWs"               // 自定义ws的回包，及对应ws mock的数据，配合transmit模式
 	//ReplaceAllFromHistory = "ReplaceAllFromHistory" // 从最近一次历史接口获取数据，并且并针对json进行改动
 )
+
+type ReplaceParam struct {
+	Key   string
+	Value string
+}
+
+type MockWsParams struct {
+	KeyWord    string    `json:"key_word"`    // 匹配包含这个key word的消息，匹配不到放弃
+	WsMessages []WsParam `json:"ws_messages"` // 可以往本url和其他url发回包的ws消息
+}
+
+type WsParam struct {
+	Url           string          `json:"url"`            // 发送到哪个url
+	Data          string          `json:"data"`           // 发送消息的基本数据
+	ReplaceParams *[]ReplaceParam `json:"replace_params"` // 发送消息的替换参数
+}
+
+type MockHttpParams struct {
+	Data          string          `json:"data"`           // 发送消息的基本数据
+	ReplaceParams *[]ReplaceParam `json:"replace_params"` // 发送消息的替换参数
+	WsMessages    *[]WsParam      `json:"ws_messages"`    // 可以往现在连接的ws发消息
+}
+
+//type TransmitParams struct {
+//	ReplaceParams []ReplaceParam `json:"replace_params"`
+//}
+//
+//type ReplaceFromHistoryParams struct {
+//	HTTP []ReplaceParam `json:"HTTP"`
+//	WS   []ReplaceParam `json:"WS"`
+//}
+//
+//type ReplaceWsFromHistoryParams struct {
+//	Data map[string]ReplaceParam `json:"data"`
+//}
 
 type RequestConfigBody struct {
 	gorm.Model
@@ -20,7 +57,7 @@ type RequestConfigBody struct {
 	Method        string                  `gorm:"index" json:"method" validate:"required,oneof=GET POST PUT DELETE HEAD"`
 	LocalPath     string                  `gorm:"index" json:"local_path" validate:"required"`
 	RemoteAddress string                  `gorm:"index" json:"remote_address" validate:"required"`
-	Mode          string                  `gorm:"index" json:"mode" validate:"required,oneof=Transmit ReplaceFromHistory ReplaceWsFromHistory"`
+	Mode          string                  `gorm:"index" json:"mode" validate:"required,oneof=Transmit ReplaceFromHistory ReplaceWsFromHistory MockHttp MockWs"`
 	Mark          string                  `gorm:"index" json:"mark" validate:"required_if=Mode ReplaceFromHistory"`
 	Params        *map[string]interface{} `gorm:"serializer:json" json:"params"`
 	CreatedAt     *time.Time

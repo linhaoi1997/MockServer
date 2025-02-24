@@ -134,6 +134,38 @@ func MakeHttpTransmit(remoteAddress string) func(echo.Context) error {
 
 }
 
+func MakeHttpMock(params *db.MockHttpParams) func(echo.Context) error {
+
+	return func(c echo.Context) error {
+
+		envParams := make(map[string]interface{})
+		reqParams, err := getReqParam(c)
+		envParams["req_params"] = reqParams
+		if err != nil {
+			return err
+		}
+
+		if params.ReplaceParams != nil {
+			params.Data, err = setJsonValue(params.Data, convertReplaceParam(params.ReplaceParams), envParams)
+			if err != nil {
+				return err
+			}
+		}
+
+		for _, wsMsg := range *params.WsMessages {
+			if wsMsg.ReplaceParams != nil {
+				wsMsg.Data, err = setJsonValue(wsMsg.Data, convertReplaceParam(wsMsg.ReplaceParams), envParams)
+				if err != nil {
+					return err
+				}
+			}
+			ManageWsMap.SendMsgToChannel(wsMsg.Url, wsMsg.Data, "")
+
+		}
+		return c.String(200, params.Data)
+	}
+}
+
 // MakeHttpReplaceFromHistory single req replace the resp
 func MakeHttpReplaceFromHistory(remoteAddress string, localPath string, replaceParams *map[string]map[string]interface{}, mark string) (func(echo.Context) error, error) {
 	result := new(db.HttpRequest)

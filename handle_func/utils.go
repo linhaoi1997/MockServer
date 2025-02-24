@@ -10,6 +10,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/tidwall/sjson"
 	"io"
+	"mockServer/db"
 	"net/http"
 	"reflect"
 	"strings"
@@ -42,17 +43,26 @@ func ChangeConfig(c echo.Context) error {
 	return c.String(200, `{"result":"success"}`)
 }
 
-func convertMap(oMap *map[string]interface{}) *map[string]interface{} {
-	newMap := make(map[string]interface{})
-	if oMap == nil {
-		return &newMap
-	}
-	for key, value := range *oMap {
-		newMap[key] = interface{}(value)
-	}
+func convertReplaceParam(replaceParams *[]db.ReplaceParam) *map[string]interface{} {
 
-	return &newMap
+	var result = make(map[string]interface{})
+	for _, replaceParam := range *replaceParams {
+		result[replaceParam.Key] = replaceParam.Value
+	}
+	return &result
 }
+
+//func convertMap(oMap *map[string]interface{}) *map[string]interface{} {
+//	newMap := make(map[string]interface{})
+//	if oMap == nil {
+//		return &newMap
+//	}
+//	for key, value := range *oMap {
+//		newMap[key] = interface{}(value)
+//	}
+//
+//	return &newMap
+//}
 
 func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{} {
 	newMap := make(map[string]map[string]interface{})
@@ -72,26 +82,26 @@ func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{
 	return &newMap
 }
 
-func convertMapMM(oMap *map[string]interface{}) *map[string]map[string]map[string]interface{} {
-	newMap := make(map[string]map[string]map[string]interface{})
-
-	if oMap == nil {
-		return &newMap
-	}
-
-	for key, value := range *oMap {
-
-		if strVal, ok := value.(map[string]interface{}); ok {
-			subMap := *convertMapM(&strVal)
-			newMap[key] = subMap
-			log.Info(newMap)
-		} else {
-			log.Errorf("Failed to convert value for key %s to map[string]string\n", key)
-		}
-	}
-
-	return &newMap
-}
+//func convertMapMM(oMap *map[string]interface{}) *map[string]map[string]map[string]interface{} {
+//	newMap := make(map[string]map[string]map[string]interface{})
+//
+//	if oMap == nil {
+//		return &newMap
+//	}
+//
+//	for key, value := range *oMap {
+//
+//		if strVal, ok := value.(map[string]interface{}); ok {
+//			subMap := *convertMapM(&strVal)
+//			newMap[key] = subMap
+//			log.Info(newMap)
+//		} else {
+//			log.Errorf("Failed to convert value for key %s to map[string]string\n", key)
+//		}
+//	}
+//
+//	return &newMap
+//}
 
 func getReqParam(c echo.Context) (string, error) {
 	// read request body
