@@ -7,6 +7,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
 	log "github.com/sirupsen/logrus"
+	"sync"
+
 	//"github.com/labstack/gommon/log"
 	"math/rand"
 	"mockServer/db"
@@ -251,6 +253,8 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 			msg := string(bMsg)
 			envParams := make(map[string]interface{})
 			envParams["req_params"] = msg
+			envParams["conn_id"] = cId
+
 			log.Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
 			if mt != -1 && len(bMsg) > 0 {
 
@@ -294,10 +298,30 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 
 }
 
-var WsMockConfig = make(map[string][]db.MockWsParams)
+var mu sync.Mutex
+var WsMockConfig = make(map[string][]db.MockWsParams) // 应该做一下并发管理
+
+func DeleteWsMockConfig(remoteAddress string) {
+	mu.Lock()
+	WsMockConfig[remoteAddress] = make([]db.MockWsParams, 0)
+	ManageWsMap.CloseConn(remoteAddress, "")
+	mu.Unlock()
+}
 
 func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
-	WsMockConfig[req.Url] = append(WsMockConfig[req.Url], *req)
+
+	mu.Lock()
+	hasKey := false
+	for index, wsParams := range WsMockConfig[req.Url] { // 判断是否存在相同key word，存在则覆盖
+		if wsParams.KeyWord == req.KeyWord {
+			hasKey = true
+			WsMockConfig[req.Url][index] = *req
+		}
+	}
+	if !hasKey {
+		WsMockConfig[req.Url] = append(WsMockConfig[req.Url], *req)
+	}
+	mu.Unlock()
 
 	return func(c echo.Context) error {
 		var (
@@ -347,14 +371,17 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 			msg := string(bMsg)
 			envParams := make(map[string]interface{})
 			envParams["req_params"] = msg
+			envParams["conn_id"] = cId
+
 			log.Debugf("proxy server recv from user ,msg %s, type %v ", msg, mt)
 			if mt != -1 && len(bMsg) > 0 {
 				if err != nil {
 					log.Error(err)
 				} else {
 					findMark := false
+					mu.Lock()
 					for _, wsParams := range WsMockConfig[req.Url] {
-						if strings.Contains(msg, wsParams.KeyWord) {
+						if strings.Contains(msg, wsParams.KeyWord) { // bug 发送很多相同keyword会导致后面的处理不到，需要前面处理一下
 							findMark = true
 							log.Debugf("match keyword %s", wsParams.KeyWord)
 
@@ -370,6 +397,7 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 							break
 						}
 					}
+					mu.Unlock()
 					if findMark == false {
 						errMsg := fmt.Sprintf("unknown msg %s", msg)
 						log.Error(errMsg)

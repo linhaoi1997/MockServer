@@ -3,7 +3,6 @@ package controller
 import (
 	"fmt"
 	"github.com/labstack/echo/v4"
-	"mockServer/db"
 	"mockServer/handle_func"
 )
 
@@ -38,6 +37,6 @@ func DeleteWsMock(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	handle_func.WsMockConfig[*rb.RemoteAddress] = make([]db.MockWsParams, 0)
+	handle_func.DeleteWsMockConfig(*rb.RemoteAddress)
 	return c.JSON(200, "{'result':200}")
 }

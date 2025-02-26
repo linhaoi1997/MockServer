@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/bitly/go-simplejson"
+	"github.com/PaesslerAG/jsonpath"
 	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 	log "github.com/sirupsen/logrus"
@@ -13,6 +13,7 @@ import (
 	"mockServer/db"
 	"net/http"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -64,23 +65,23 @@ func convertReplaceParam(replaceParams *[]db.ReplaceParam) *map[string]interface
 //	return &newMap
 //}
 
-func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{} {
-	newMap := make(map[string]map[string]interface{})
-
-	if oMap == nil {
-		return &newMap
-	}
-
-	for key, value := range *oMap {
-		if strVal, ok := value.(map[string]interface{}); ok {
-			newMap[key] = strVal
-		} else {
-			log.Errorf("Failed to convert value for key %s to map[string]string\n", key)
-		}
-	}
-
-	return &newMap
-}
+//func convertMapM(oMap *map[string]interface{}) *map[string]map[string]interface{} {
+//	newMap := make(map[string]map[string]interface{})
+//
+//	if oMap == nil {
+//		return &newMap
+//	}
+//
+//	for key, value := range *oMap {
+//		if strVal, ok := value.(map[string]interface{}); ok {
+//			newMap[key] = strVal
+//		} else {
+//			log.Errorf("Failed to convert value for key %s to map[string]string\n", key)
+//		}
+//	}
+//
+//	return &newMap
+//}
 
 //func convertMapMM(oMap *map[string]interface{}) *map[string]map[string]map[string]interface{} {
 //	newMap := make(map[string]map[string]map[string]interface{})
@@ -144,19 +145,25 @@ func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[
 			if reflect.TypeOf(v).Name() == "string" {
 				var stringV = v.(string)
 
-				if strings.HasPrefix(stringV, "$") {
-					reader, err := simplejson.NewFromReader(strings.NewReader(reqParams))
+				if stringV == "$conn_id" {
+					v = envParams["conn_id"]
+				} else if strings.HasPrefix(stringV, "$") {
+					reader := interface{}(nil)
+					err := json.Unmarshal([]byte(reqParams), &reader)
 					if err != nil {
 						return "", err
 					}
-					v = reader.Get(stringV[1:]).Interface()
-					if v == nil {
-						return "", errors.New(fmt.Sprintf("params %s cannot find key %s", reqParams, k))
+
+					v, err = jsonpath.Get("$."+stringV[1:], reader)
+					if err != nil {
+						return "", err
 					}
-				}
-				// handle time params
-				if strings.HasPrefix(stringV, "@") {
-					ks := strings.Split(stringV, "_")
+
+					if v == nil {
+						return "", errors.New(fmt.Sprintf("params %s cannot find key %s", reqParams, stringV[1:]))
+					}
+				} else if strings.HasPrefix(stringV, "@") { // handle time params
+					ks := strings.Split(stringV[1:], "_")
 					switch ks[0] {
 					case "nano":
 						v = time.Now().Nanosecond()
@@ -169,7 +176,7 @@ func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[
 					}
 
 					if len(ks) > 1 && ks[len(ks)-1] == "string" {
-						v, _ = v.(string)
+						v = strconv.FormatInt(v.(int64), 10)
 					}
 				}
 			}

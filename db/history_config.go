@@ -33,9 +33,11 @@ type WsParam struct {
 }
 
 type MockHttpParams struct {
-	Data          string          `json:"data"`           // 发送消息的基本数据
-	ReplaceParams *[]ReplaceParam `json:"replace_params"` // 发送消息的替换参数
-	WsMessages    *[]WsParam      `json:"ws_messages"`    // 可以往现在连接的ws发消息
+	StatusCode    int                `json:"status_code"`    // http status code
+	Data          string             `json:"data"`           // 发送消息的基本数据
+	ReplaceParams *[]ReplaceParam    `json:"replace_params"` // 发送消息的替换参数
+	WsMessages    *[]WsParam         `json:"ws_messages"`    // 可以往现在连接的ws发消息
+	Headers       *map[string]string `json:"headers"`        // headers
 }
 
 //type TransmitParams struct {

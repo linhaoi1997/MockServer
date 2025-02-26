@@ -162,7 +162,7 @@ func MakeHttpMock(params *db.MockHttpParams) func(echo.Context) error {
 			ManageWsMap.SendMsgToChannel(wsMsg.Url, wsMsg.Data, "")
 
 		}
-		return c.String(200, params.Data)
+		return c.String(params.StatusCode, params.Data)
 	}
 }
 
