@@ -36,8 +36,10 @@ func main() {
 	e.GET("/http_requests", controller.GetHttpRequest)
 	e.GET("/ws_messages", controller.GetWsMessage)
 
-	e.DELETE("/proxy/delete", controller.DeleteWsConnRequest)
+	e.DELETE("/proxy/connections", controller.DeleteWsConnRequest)
 	e.DELETE("/proxy/ws/delete", controller.DeleteWsMock)
+
+	e.POST("/proxy/ws/message", controller.SendMsgToWs)
 	e.GET("/proxy/connections", controller.GetWsConnections)
 
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")

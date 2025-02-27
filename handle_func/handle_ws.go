@@ -380,8 +380,8 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 				} else {
 					findMark := false
 					mu.Lock()
-					for _, wsParams := range WsMockConfig[req.Url] {
-						if strings.Contains(msg, wsParams.KeyWord) { // bug 发送很多相同keyword会导致后面的处理不到，需要前面处理一下
+					for _, wsParams := range WsMockConfig[req.Url] { // 研究一下发送消息的顺序问题
+						if strings.Contains(msg, wsParams.KeyWord) {
 							findMark = true
 							log.Debugf("match keyword %s", wsParams.KeyWord)
 

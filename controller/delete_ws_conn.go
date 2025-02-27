@@ -9,6 +9,7 @@ import (
 type DeleteConnRequest struct {
 	RemoteAddress *string `json:"remote_address"`
 	ConnId        string  `json:"conn_id" default:""`
+	Msg           string  `json:"msg" default:""`
 }
 
 func DeleteWsConnRequest(c echo.Context) error {
@@ -38,5 +39,15 @@ func DeleteWsMock(c echo.Context) error {
 		return err
 	}
 	handle_func.DeleteWsMockConfig(*rb.RemoteAddress)
+	return c.JSON(200, "{'result':200}")
+}
+
+func SendMsgToWs(c echo.Context) error {
+	rb := new(DeleteConnRequest)
+	err := c.Bind(rb)
+	if err != nil {
+		return err
+	}
+	handle_func.ManageWsMap.SendMsgToChannel(*rb.RemoteAddress, rb.Msg, rb.ConnId)
 	return c.JSON(200, "{'result':200}")
 }
