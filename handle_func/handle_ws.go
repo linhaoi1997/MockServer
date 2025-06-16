@@ -392,10 +392,10 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 										log.Error(err)
 									}
 								}
-								if wsMessage.Url == req.Url { // url相同则认为只是本连接请求
-									ManageWsMap.SendMsgToChannel(wsMessage.Url, wsMessage.Data, cId)
-								} else {
+								if wsMessage.BroadCast { // url相同则认为只是本连接请求
 									ManageWsMap.SendMsgToChannel(wsMessage.Url, wsMessage.Data, "")
+								} else {
+									ManageWsMap.SendMsgToChannel(wsMessage.Url, wsMessage.Data, cId)
 								}
 							}
 							break

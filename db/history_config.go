@@ -30,6 +30,7 @@ type WsParam struct {
 	Url           string          `json:"url"`            // 发送到哪个url
 	Data          string          `json:"data"`           // 发送消息的基本数据
 	ReplaceParams *[]ReplaceParam `json:"replace_params"` // 发送消息的替换参数
+	BroadCast     bool            `json:"broad_cast"`     // 发送往哪个url
 }
 
 type MockHttpParams struct {
