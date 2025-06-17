@@ -2,10 +2,16 @@
 # 构建阶段
 # 使用一个官方的Go镜像作为构建环境。
 # -----------------------------------------------------------------------------
-FROM golang:1.22-alpine AS builder
+FROM golang:1.22-bookworm AS builder
 
 # 设置工作目录
 WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libsqlite3-dev \
+    # libpq-dev # 如果需要PostgreSQL的CGO驱动，取消注释
+    && rm -rf /var/lib/apt/lists/*
 
 # 拷贝 go.mod 和 go.sum，并下载依赖
 # 这一步单独进行是为了利用Docker的缓存机制。
@@ -33,10 +39,15 @@ RUN go build -o myapp .
 # 使用一个更小的基础镜像来运行应用程序。
 # alpine 是一个非常小的Linux发行版，通常是Go程序的理想选择。
 # -----------------------------------------------------------------------------
-FROM alpine:latest
+FROM debian:bookworm-slim
 
 # 设置工作目录
 WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libsqlite3-0 \
+    # libpq5 # 如果需要PostgreSQL的CGO驱动，取消注释
+    && rm -rf /var/lib/apt/lists/*
 
 # 将构建阶段生成的可执行文件拷贝到运行阶段的镜像中
 COPY --from=builder /app/myapp .
