@@ -51,6 +51,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 将构建阶段生成的可执行文件拷贝到运行阶段的镜像中
 COPY --from=builder /app/myapp .
+COPY --from=builder /app/cert.pem .
+COPY --from=builder /app/key.pem .
 
 # 暴露应用程序监听的端口（如果需要）
 # 例如，如果你的Go Web应用在8080端口监听
