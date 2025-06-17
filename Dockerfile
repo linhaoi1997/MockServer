@@ -24,7 +24,7 @@ COPY . .
 #   -w: 去除DWARF调试信息
 # CGO_ENABLED=0: 禁用CGO，确保生成静态链接的二进制文件，这样就不依赖于系统库，
 #                使得最终的运行镜像可以更小（例如使用scratch或alpine）。
-#ENV CGO_ENABLED=0
+ENV CGO_ENABLED=1
 ENV GOOS=linux
 RUN go build -o myapp .
 
