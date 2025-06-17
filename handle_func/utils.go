@@ -154,8 +154,11 @@ func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[
 					if err != nil {
 						return "", err
 					}
-
-					v = strconv.Itoa(IntTradeId + num)
+					if strings.Contains(stringV, "Int") {
+						v = IntTradeId + num
+					} else {
+						v = strconv.Itoa(IntTradeId + num)
+					}
 				} else if strings.HasPrefix(stringV, "$") {
 					reader := interface{}(nil)
 					err := json.Unmarshal([]byte(reqParams), &reader)
