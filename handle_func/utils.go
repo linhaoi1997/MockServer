@@ -28,6 +28,7 @@ func (r *GlobalConfig) Validate() error {
 }
 
 var Config = new(GlobalConfig)
+var IntTradeId = 1723320020
 
 func ChangeConfig(c echo.Context) error {
 	config := new(GlobalConfig)
@@ -147,6 +148,14 @@ func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[
 
 				if stringV == "$conn_id" {
 					v = envParams["conn_id"]
+				} else if strings.HasPrefix(stringV, "$tradeId") {
+					ks := strings.Split(stringV[1:], "_")
+					num, err := strconv.Atoi(ks[1])
+					if err != nil {
+						return "", err
+					}
+
+					v = strconv.Itoa(IntTradeId + num)
 				} else if strings.HasPrefix(stringV, "$") {
 					reader := interface{}(nil)
 					err := json.Unmarshal([]byte(reqParams), &reader)
@@ -185,5 +194,6 @@ func setJsonValue(jsonStr string, params *map[string]interface{}, envParams map[
 
 		}
 	}
+
 	return jsonStr, nil
 }

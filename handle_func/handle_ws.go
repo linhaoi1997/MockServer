@@ -401,6 +401,7 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 							break
 						}
 					}
+					IntTradeId += 10
 					mu.Unlock()
 					if findMark == false {
 						errMsg := fmt.Sprintf("unknown msg %s", msg)

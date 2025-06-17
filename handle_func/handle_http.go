@@ -160,8 +160,8 @@ func MakeHttpMock(params *db.MockHttpParams) func(echo.Context) error {
 				}
 			}
 			ManageWsMap.SendMsgToChannel(wsMsg.Url, wsMsg.Data, "")
-
 		}
+		IntTradeId += 10
 		return c.String(params.StatusCode, params.Data)
 	}
 }
