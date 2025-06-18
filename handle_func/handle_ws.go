@@ -308,6 +308,12 @@ func DeleteWsMockConfig(remoteAddress string) {
 	mu.Unlock()
 }
 
+type SendMessage struct {
+	SendUrl  string
+	SendData string
+	Cid      string
+}
+
 func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 
 	mu.Lock()
@@ -379,7 +385,8 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 					log.Error(err)
 				} else {
 					findMark := false
-					//mu.Lock()
+					mu.Lock()
+					messages := make([]SendMessage, 0)
 					for _, wsParams := range WsMockConfig[req.Url] { // 研究一下发送消息的顺序问题
 						if strings.Contains(msg, wsParams.KeyWord) {
 							findMark = true
@@ -393,16 +400,27 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 									}
 								}
 								if wsMessage.BroadCast { // url相同则认为只是本连接请求
-									ManageWsMap.SendMsgToChannel(wsMessage.Url, wsMessage.Data, "")
+									messages = append(messages, SendMessage{
+										SendUrl:  wsMessage.Url,
+										SendData: wsMessage.Data,
+										Cid:      "",
+									})
 								} else {
-									ManageWsMap.SendMsgToChannel(wsMessage.Url, wsMessage.Data, cId)
+									messages = append(messages, SendMessage{
+										SendUrl:  wsMessage.Url,
+										SendData: wsMessage.Data,
+										Cid:      cId,
+									})
 								}
 							}
 							break
 						}
 					}
 					IntTradeId += 10
-					//mu.Unlock()
+					mu.Unlock()
+					for _, message := range messages {
+						ManageWsMap.SendMsgToChannel(message.SendUrl, message.SendData, message.Cid)
+					}
 					if findMark == false {
 						errMsg := fmt.Sprintf("unknown msg %s", msg)
 						log.Error(errMsg)
