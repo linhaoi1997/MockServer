@@ -45,10 +45,10 @@ func main() {
 	e.POST("/proxy/ws/message", controller.SendMsgToWs)
 	e.GET("/proxy/connections", controller.GetWsConnections)
 
-	//err := handle_func.LoadMockConfigs(config, e)
-	//if err != nil {
-	//	log.Errorf("error when load config %v", err)
-	//}
+	err := handle_func.LoadMockConfigs(config, e)
+	if err != nil {
+		log.Errorf("error when load config %v", err)
+	}
 
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	//if err != nil {
