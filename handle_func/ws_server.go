@@ -156,15 +156,18 @@ func (m *WsMap) SendMsgToChannel(remoteAddress string, msg string, cId string) {
 }
 
 func (m *WsMap) AddServer(server *WsServer) {
+	mu.Lock()
 	_, ok := m.wsMap[*server.remoteAddress]
 	if ok == false {
 		m.wsMap[*server.remoteAddress] = make(map[string]*WsServer)
 	}
 
 	m.wsMap[*server.remoteAddress][*server.connId] = server
+	mu.Lock()
 }
 
 func (m *WsMap) DeleteServer(server *WsServer) {
+	mu.Lock()
 	_, ok := m.wsMap[*server.remoteAddress]
 	if ok == false {
 		log.Errorf("not found channel for %s", *server.remoteAddress)
@@ -185,4 +188,5 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 			return
 		}
 	}
+	mu.Unlock()
 }

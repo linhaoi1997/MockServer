@@ -385,7 +385,6 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 					log.Error(err)
 				} else {
 					findMark := false
-					mu.Lock()
 					messages := make([]SendMessage, 0)
 					for _, wsParams := range WsMockConfig[req.Url] { // 研究一下发送消息的顺序问题
 						if strings.Contains(msg, wsParams.KeyWord) {
@@ -417,7 +416,6 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 						}
 					}
 					IntTradeId += 10
-					mu.Unlock()
 					for _, message := range messages {
 						ManageWsMap.SendMsgToChannel(message.SendUrl, message.SendData, message.Cid)
 					}
