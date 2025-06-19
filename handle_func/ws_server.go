@@ -177,12 +177,12 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 		return
 	} else {
 		server.closed = true
+		close(*server.readChannel)
+		close(*server.writeChannel)
+		delete(m.wsMap[*server.remoteAddress], *server.connId)
 		err := server.wsConn.Close()
 		if err != nil {
 			return
 		}
-		delete(m.wsMap[*server.remoteAddress], *server.connId)
-		close(*server.readChannel)
-		close(*server.writeChannel)
 	}
 }
