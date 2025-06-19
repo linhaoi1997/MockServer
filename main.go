@@ -7,6 +7,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	"mockServer/controller"
 	"mockServer/handle_func"
+	"net/http"
 )
 
 func main() {
@@ -49,6 +50,11 @@ func main() {
 	//fmt.Printf("%s", data)
 	//e.Logger.Fatal(e.Start("0.0.0.0:1323"))
 	//e.Logger.Fatal(e.Start("127.0.0.1:1323"))
+
+	go func() { // for  debug
+		log.Println(http.ListenAndServe("localhost:6060", nil))
+	}()
+
 	e.Logger.Fatal(
 		e.StartTLS(
 			fmt.Sprintf("%s:%s", "0.0.0.0", "1324"), "cert.pem", "key.pem",
