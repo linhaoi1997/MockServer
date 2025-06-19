@@ -141,6 +141,7 @@ func LoadMockConfigs(r MockConfig, e *echo.Echo) error {
 		return err
 	}
 
+	log.Infof("try to recover proxies %v", requestBodys)
 	for _, rb := range *requestBodys {
 		err := r.AddConfig(e, rb)
 		if err != nil {
