@@ -52,7 +52,7 @@ func main() {
 	//e.Logger.Fatal(e.Start("127.0.0.1:1323"))
 
 	go func() { // for  debug
-		log.Println(http.ListenAndServe("localhost:6060", nil))
+		log.Println(http.ListenAndServe("0.0.0.0:6060", nil))
 	}()
 
 	e.Logger.Fatal(
