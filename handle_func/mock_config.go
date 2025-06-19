@@ -4,9 +4,7 @@ import (
 	"encoding/json"
 	"github.com/labstack/echo/v4"
 	"github.com/mitchellh/mapstructure"
-	log "github.com/sirupsen/logrus"
 	"mockServer/db"
-	"os"
 )
 
 type Mode int32
@@ -15,8 +13,8 @@ type MockConfig struct {
 }
 
 var (
-	MockConfigs   map[string]*db.RequestConfigBody = make(map[string]*db.RequestConfigBody)
-	localFileName                                  = "data/ids.json"
+	MockConfigs map[string]*db.RequestConfigBody = make(map[string]*db.RequestConfigBody)
+	//localFileName                                  = "data/ids.json"
 )
 
 // AddConfig is the entrance of all set route config
@@ -101,58 +99,60 @@ func NewMockConfig() MockConfig { //constructor
 	return MockConfig{}
 }
 
-func SaveMockConfigs(c echo.Context) error {
-	ids := make([]uint64, 0)
-	for _, v := range MockConfigs {
-		ids = append(ids, *v.ID)
-	}
+// 有点麻烦，ws是按照关键字有很多规则，但是目前的数据结构是map，就算改成list也可能出现越来越长的问题，会比较复杂，暂时先不搞
 
-	jsonData, err := json.MarshalIndent(ids, "", "  ")
-	if err != nil {
-		log.Errorf("Error marshaling to JSON: %v\n", err)
-		return err
-	}
+//func SaveMockConfigs(c echo.Context) error {
+//	ids := make([]uint64, 0)
+//	for _, v := range MockConfigs {
+//		ids = append(ids, *v.ID)
+//	}
+//
+//	jsonData, err := json.MarshalIndent(ids, "", "  ")
+//	if err != nil {
+//		log.Errorf("Error marshaling to JSON: %v\n", err)
+//		return err
+//	}
+//
+//	err = os.WriteFile(localFileName, jsonData, 0644) // 0644 文件权限
+//	if err != nil {
+//		log.Errorf("Error writing JSON to file: %v\n", err)
+//		return err
+//	}
+//
+//	return c.String(200, `{"result":"success"}`)
+//
+//}
 
-	err = os.WriteFile(localFileName, jsonData, 0644) // 0644 文件权限
-	if err != nil {
-		log.Errorf("Error writing JSON to file: %v\n", err)
-		return err
-	}
-
-	return c.String(200, `{"result":"success"}`)
-
-}
-
-func LoadMockConfigs(r MockConfig, e *echo.Echo) error {
-	jsonData, err := os.ReadFile(localFileName)
-	if err != nil {
-		log.Errorf("Error reading JSON file: %v\n", err)
-		return err
-	}
-
-	var ids []int
-
-	err = json.Unmarshal(jsonData, &ids)
-	if err != nil {
-		log.Errorf("Error unmarshaling JSON: %v\n", err)
-		return err
-	}
-
-	requestBodys, err := db.GetRequestConfigBodys(ids)
-	if err != nil {
-		return err
-	}
-
-	for _, rb := range *requestBodys {
-		log.Infof("try to recover proxies %v", *rb)
-		err := r.AddConfig(e, rb)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
+//func LoadMockConfigs(r MockConfig, e *echo.Echo) error {
+//	jsonData, err := os.ReadFile(localFileName)
+//	if err != nil {
+//		log.Errorf("Error reading JSON file: %v\n", err)
+//		return err
+//	}
+//
+//	var ids []int
+//
+//	err = json.Unmarshal(jsonData, &ids)
+//	if err != nil {
+//		log.Errorf("Error unmarshaling JSON: %v\n", err)
+//		return err
+//	}
+//
+//	requestBodys, err := db.GetRequestConfigBodys(ids)
+//	if err != nil {
+//		return err
+//	}
+//
+//	for _, rb := range *requestBodys {
+//		log.Infof("try to recover proxies %v", *rb)
+//		err := r.AddConfig(e, rb)
+//		if err != nil {
+//			return err
+//		}
+//	}
+//
+//	return nil
+//}
 
 // MakeProxy gen the func that echo use to handle the proxy
 func MakeProxy(r MockConfig, e *echo.Echo) func(c echo.Context) error {
