@@ -78,7 +78,7 @@ func (r *RequestConfigBody) Validate() error {
 
 func GetRequestConfigBodys(ids []int) (*[]*RequestConfigBody, error) {
 	query := Conn.Model(&RequestConfigBody{})
-	query = query.Where("ids in ?", ids)
+	query = query.Where("id in ?", ids)
 	results := new([]*RequestConfigBody)
 
 	err := query.Find(&results).Error
