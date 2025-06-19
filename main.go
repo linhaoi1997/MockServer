@@ -8,6 +8,7 @@ import (
 	"mockServer/controller"
 	"mockServer/handle_func"
 	"net/http"
+	_ "net/http/pprof" // 导入此包以启用 pprof HTTP 服务
 )
 
 func main() {
