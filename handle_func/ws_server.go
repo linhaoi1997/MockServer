@@ -171,22 +171,24 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 	_, ok := m.wsMap[*server.remoteAddress]
 	if ok == false {
 		log.Errorf("not found channel for %s", *server.remoteAddress)
+		mu.Unlock()
 		return
 	}
 
 	_, ok = m.wsMap[*server.remoteAddress][*server.connId]
 	if ok == false {
 		log.Errorf("not found connId channel for %s", *server.connId)
+		mu.Unlock()
 		return
 	} else {
 		server.closed = true
 		close(*server.readChannel)
 		close(*server.writeChannel)
 		delete(m.wsMap[*server.remoteAddress], *server.connId)
+		mu.Unlock()
 		err := server.wsConn.Close()
 		if err != nil {
 			return
 		}
 	}
-	mu.Unlock()
 }
