@@ -163,7 +163,7 @@ func (m *WsMap) AddServer(server *WsServer) {
 	}
 
 	m.wsMap[*server.remoteAddress][*server.connId] = server
-	mu.Lock()
+	mu.Unlock()
 }
 
 func (m *WsMap) DeleteServer(server *WsServer) {
