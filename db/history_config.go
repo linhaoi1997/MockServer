@@ -76,6 +76,19 @@ func (r *RequestConfigBody) Validate() error {
 	return validate.Struct(r)
 }
 
+func (r *RequestConfigBody) GetConfigs(ids []int) (*[]*RequestConfigBody, error) {
+	query := Conn.Model(&RequestConfigBody{})
+	query = query.Where("ids in ?", ids)
+	results := new([]*RequestConfigBody)
+
+	err := query.Find(&results).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return results, nil
+}
+
 type RequestConfigChangeRule struct {
 	gorm.Model
 	ID         *uint64 `gorm:"column:id;autoIncrement;uniqueIndex"`

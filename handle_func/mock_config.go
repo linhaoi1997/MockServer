@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"github.com/labstack/echo/v4"
 	"github.com/mitchellh/mapstructure"
+	log "github.com/sirupsen/logrus"
 	"mockServer/db"
+	"os"
 )
 
 type Mode int32
@@ -13,7 +15,8 @@ type MockConfig struct {
 }
 
 var (
-	MockConfigs map[string]*db.RequestConfigBody = make(map[string]*db.RequestConfigBody)
+	MockConfigs   map[string]*db.RequestConfigBody = make(map[string]*db.RequestConfigBody)
+	localFileName                                  = "ids.json"
 )
 
 // AddConfig is the entrance of all set route config
@@ -23,6 +26,8 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 		return err
 	}
 	MockConfigs[r.Method+r.LocalPath] = r
+
+	db.Conn.Save(r)
 
 	if r.Mode == db.Transmit {
 		if r.Proto == "HTTP" {
@@ -94,6 +99,45 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 
 func NewMockConfig() MockConfig { //constructor
 	return MockConfig{}
+}
+
+func SaveMockConfigs() {
+	ids := make([]uint64, 0)
+	for _, v := range MockConfigs {
+		ids = append(ids, *v.ID)
+	}
+
+	jsonData, err := json.MarshalIndent(ids, "", "  ")
+	if err != nil {
+		log.Errorf("Error marshaling to JSON: %v\n", err)
+		return
+	}
+
+	err = os.WriteFile(localFileName, jsonData, 0644) // 0644 文件权限
+	if err != nil {
+		log.Errorf("Error writing JSON to file: %v\n", err)
+		return
+	}
+
+}
+
+func loadMockConfigs() {
+	jsonData, err := os.ReadFile(localFileName)
+	if err != nil {
+		log.Errorf("Error reading JSON file: %v\n", err)
+		return
+	}
+
+	// 2. 定义一个空数组来存储反序列化后的数据
+	var loadedData []int
+
+	// 3. 将 JSON 数据解码到 Go 数组
+	err = json.Unmarshal(jsonData, &loadedData)
+	if err != nil {
+		log.Errorf("Error unmarshaling JSON: %v\n", err)
+		return
+	}
+
 }
 
 // MakeProxy gen the func that echo use to handle the proxy
