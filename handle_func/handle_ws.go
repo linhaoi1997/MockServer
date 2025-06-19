@@ -101,7 +101,7 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 
 		server := NewWsServer(ws, &cId, &remoteAddress, oUrl, &readChannel, &writeChannel)
 
-		err = server.Run(c)
+		err = server.Run()
 		client.Close() // close proxy client
 		return err
 	}
@@ -217,16 +217,13 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 
 		defer func(ws *websocket.Conn) {
 			ManageWsMap.DeleteServer(server)
-			//err := ws.Close()
-			//readChannel.Close()
-			//DeleteChannel(req.RemoteAddress, cId)
-			//if err != nil {
-			//	log.Error(err)
-			//}
 		}(ws)
 
 		go func() { // for self define msg
 			for {
+				if server.closed {
+					return
+				}
 				// Write
 				bMsg, ok := <-readChannel
 				if !ok {
@@ -351,6 +348,9 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 
 		go func() { // for self define msg
 			for {
+				if server.closed {
+					return
+				}
 				// Write
 				bMsg, ok := <-readChannel
 				if !ok {

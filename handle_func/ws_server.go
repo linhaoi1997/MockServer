@@ -3,7 +3,6 @@ package handle_func
 import (
 	"encoding/json"
 	"github.com/gorilla/websocket"
-	"github.com/labstack/echo/v4"
 	log "github.com/sirupsen/logrus"
 	"net/url"
 )
@@ -18,7 +17,7 @@ type WsServer struct {
 	writeChannel  *chan []byte
 }
 
-func (server *WsServer) Run(c echo.Context) error {
+func (server *WsServer) Run() error {
 
 	defer func(ws *websocket.Conn) {
 
@@ -28,17 +27,11 @@ func (server *WsServer) Run(c echo.Context) error {
 
 		log.Infof("ws %s  close", *server.connId)
 
-		//err := ws.Close()
-		//if err != nil {
-		//	log.Error(err)
-		//}
-
 	}(server.wsConn)
 
 	go func() { // recv from remote server and send it to ws client
 		for {
 			if server.closed {
-				close(*server.writeChannel) // 发送端来关闭channel，接收端避免操作channel
 				return
 			}
 			// Write
@@ -189,5 +182,7 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 			return
 		}
 		delete(m.wsMap[*server.remoteAddress], *server.connId)
+		close(*server.readChannel)
+		close(*server.writeChannel)
 	}
 }
