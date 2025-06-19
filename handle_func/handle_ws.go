@@ -301,8 +301,8 @@ var WsMockConfig = make(map[string][]db.MockWsParams) // 应该做一下并发�
 func DeleteWsMockConfig(remoteAddress string) {
 	mu.Lock()
 	WsMockConfig[remoteAddress] = make([]db.MockWsParams, 0)
-	ManageWsMap.CloseConn(remoteAddress, "")
 	mu.Unlock()
+	ManageWsMap.CloseConn(remoteAddress, "")
 }
 
 type SendMessage struct {
