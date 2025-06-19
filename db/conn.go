@@ -5,13 +5,14 @@ import (
 	log "github.com/sirupsen/logrus"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"os"
 )
 
 func sqliteConn() *gorm.DB {
 	var err error
 	var db *gorm.DB
-	//pwd, _ := os.Getwd()
-	pwd := "/Users/sh00110ml/GolandProjects/mockServer"
+	pwd, _ := os.Getwd()
+	//pwd := "/Users/sh00110ml/GolandProjects/mockServer"
 	db, err = gorm.Open(sqlite.Open(fmt.Sprintf("%s/test.db", pwd)), &gorm.Config{})
 	if err != nil {
 		panic("failed to connect database")

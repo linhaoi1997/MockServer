@@ -12,3 +12,6 @@ services:
       - "1324:1324" # 将宿主机的8080端口映射到容器的8080端口
       - "6060:6060"
     restart: always # 容器退出后总是重启
+    volumes:
+      - ids.json:ids.json
+      - test.db:test.db
