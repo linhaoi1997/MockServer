@@ -13,5 +13,4 @@ services:
       - "6060:6060"
     restart: always # 容器退出后总是重启
     volumes:
-      - ./ids.json:/app/ids.json
-      - ./test.db:/app/test.db
+      - .data/:/app/data/

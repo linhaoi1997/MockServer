@@ -16,7 +16,7 @@ type MockConfig struct {
 
 var (
 	MockConfigs   map[string]*db.RequestConfigBody = make(map[string]*db.RequestConfigBody)
-	localFileName                                  = "ids.json"
+	localFileName                                  = "data/ids.json"
 )
 
 // AddConfig is the entrance of all set route config
