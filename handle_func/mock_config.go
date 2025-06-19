@@ -91,7 +91,9 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 		e.Add(r.Method, r.LocalPath, useFunc)
 	}
 
-	err = db.Conn.Create(r).Error
+	if r.ID != nil {
+		err = db.Conn.Create(r).Error
+	}
 	return err
 }
 
