@@ -31,6 +31,7 @@ func main() {
 	e.GET("/proxy", handle_func.GetProxy)              // get current proxy rules
 	e.POST("/proxy", handle_func.MakeProxy(config, e)) // add current proxy rules
 	e.POST("/config", handle_func.ChangeConfig)
+	e.POST("/proxy/save", handle_func.SaveMockConfigs)
 
 	e.GET("/proxy/mark", controller.GetMark)
 	e.POST("/proxy/mark", controller.Mark)
@@ -43,6 +44,11 @@ func main() {
 
 	e.POST("/proxy/ws/message", controller.SendMsgToWs)
 	e.GET("/proxy/connections", controller.GetWsConnections)
+
+	err := handle_func.LoadMockConfigs(config, e)
+	if err != nil {
+		log.Errorf("error when load config %v", err)
+	}
 
 	//data, err := json.MarshalIndent(e.Routes(), "", "  ")
 	//if err != nil {

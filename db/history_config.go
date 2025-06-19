@@ -76,7 +76,7 @@ func (r *RequestConfigBody) Validate() error {
 	return validate.Struct(r)
 }
 
-func (r *RequestConfigBody) GetConfigs(ids []int) (*[]*RequestConfigBody, error) {
+func GetRequestConfigBodys(ids []int) (*[]*RequestConfigBody, error) {
 	query := Conn.Model(&RequestConfigBody{})
 	query = query.Where("ids in ?", ids)
 	results := new([]*RequestConfigBody)

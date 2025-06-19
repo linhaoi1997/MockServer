@@ -101,7 +101,7 @@ func NewMockConfig() MockConfig { //constructor
 	return MockConfig{}
 }
 
-func SaveMockConfigs() {
+func SaveMockConfigs(c echo.Context) error {
 	ids := make([]uint64, 0)
 	for _, v := range MockConfigs {
 		ids = append(ids, *v.ID)
@@ -110,34 +110,47 @@ func SaveMockConfigs() {
 	jsonData, err := json.MarshalIndent(ids, "", "  ")
 	if err != nil {
 		log.Errorf("Error marshaling to JSON: %v\n", err)
-		return
+		return err
 	}
 
 	err = os.WriteFile(localFileName, jsonData, 0644) // 0644 文件权限
 	if err != nil {
 		log.Errorf("Error writing JSON to file: %v\n", err)
-		return
+		return err
 	}
+
+	return c.String(200, `{"result":"success"}`)
 
 }
 
-func loadMockConfigs() {
+func LoadMockConfigs(r MockConfig, e *echo.Echo) error {
 	jsonData, err := os.ReadFile(localFileName)
 	if err != nil {
 		log.Errorf("Error reading JSON file: %v\n", err)
-		return
+		return err
 	}
 
-	// 2. 定义一个空数组来存储反序列化后的数据
-	var loadedData []int
+	var ids []int
 
-	// 3. 将 JSON 数据解码到 Go 数组
-	err = json.Unmarshal(jsonData, &loadedData)
+	err = json.Unmarshal(jsonData, &ids)
 	if err != nil {
 		log.Errorf("Error unmarshaling JSON: %v\n", err)
-		return
+		return err
 	}
 
+	requestBodys, err := db.GetRequestConfigBodys(ids)
+	if err != nil {
+		return err
+	}
+
+	for _, rb := range *requestBodys {
+		err := r.AddConfig(e, rb)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // MakeProxy gen the func that echo use to handle the proxy
