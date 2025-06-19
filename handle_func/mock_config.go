@@ -27,8 +27,6 @@ func (l *MockConfig) AddConfig(e *echo.Echo, r *db.RequestConfigBody) error {
 	}
 	MockConfigs[r.Method+r.LocalPath] = r
 
-	db.Conn.Save(r)
-
 	if r.Mode == db.Transmit {
 		if r.Proto == "HTTP" {
 			e.Add(r.Method, r.LocalPath, MakeHttpTransmit(r.RemoteAddress))
