@@ -56,6 +56,8 @@ func NewWsClient(url string, requestHeader http.Header, readChannel chan []byte,
 
 			if err != nil {
 				log.Println("ws client read err:", err)
+				close(wsClient.ReadChannel) // 发送端来关闭channel，接收端避免操作channel
+				log.Printf("close channel")
 				return
 			}
 			time.Sleep(1)

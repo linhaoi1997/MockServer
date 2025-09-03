@@ -182,7 +182,7 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 		return
 	} else {
 		server.closed = true
-		close(*server.readChannel)
+		//close(*server.readChannel)
 		close(*server.writeChannel)
 		delete(m.wsMap[*server.remoteAddress], *server.connId)
 		mu.Unlock()
