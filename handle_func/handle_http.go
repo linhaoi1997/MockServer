@@ -88,6 +88,7 @@ func makeRequest(c echo.Context, remoteAddress string) (*http.Response, string, 
 			req.Header.Set(k, v[0])
 		}
 	}
+	log.Infof("header: %s", req.Header)
 
 	// send http request
 	resp, err = client.Do(req)
