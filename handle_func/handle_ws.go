@@ -218,6 +218,7 @@ func MakeWebSocketReplaceFromHistory(req WsReplaceReqParams) (func(c echo.Contex
 
 		defer func(ws *websocket.Conn) {
 			ManageWsMap.DeleteServer(server)
+			close(readChannel)
 		}(ws)
 
 		go func() { // for self define msg
@@ -344,6 +345,7 @@ func MakeWsMock(req *db.MockWsParams) func(c echo.Context) error {
 
 		defer func(ws *websocket.Conn) {
 			ManageWsMap.DeleteServer(server)
+			close(readChannel)
 		}(ws)
 
 		go func() { // for self define msg

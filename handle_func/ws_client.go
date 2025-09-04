@@ -45,6 +45,7 @@ func NewWsClient(url string, requestHeader http.Header, readChannel chan []byte,
 	}
 
 	go func() { // receive from remote server and send it to user
+		defer close(wsClient.ReadChannel) // 发送端关闭
 		for {
 
 			mt, message, err := c.ReadMessage()
