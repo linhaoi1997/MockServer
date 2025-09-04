@@ -194,6 +194,7 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 		mu.Unlock()
 		return
 	} else {
+		log.Infof("close connId channel for %s", *server.connId)
 		server.closed = true
 		close(server.doneChannel)
 		close(*server.readChannel)
