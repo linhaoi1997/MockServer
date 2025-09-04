@@ -85,13 +85,6 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 			}
 		}
 		log.Infof("new header %v", newWsHeader)
-		client, err := NewWsClient(oUrl.String(), newWsHeader, readChannel, writeChannel) // client 暂时不需要操作，需要操作再指定出来
-
-		if err != nil {
-			log.Error("ws client connect to target server failed, ", err)
-			return err
-		}
-		log.Infof("ws conn %s init \n", cId)
 
 		ws, err := up.Upgrade(c.Response(), c.Request(), nil)
 		if err != nil {
@@ -100,6 +93,14 @@ func MakeWebSocketTransmit(remoteAddress string) func(c echo.Context) error {
 		}
 
 		server := NewWsServer(ws, &cId, &remoteAddress, oUrl, &readChannel, &writeChannel)
+
+		client, err := NewWsClient(oUrl.String(), newWsHeader, readChannel, writeChannel, &server.doneChannel) // client 暂时不需要操作，需要操作再指定出来
+
+		if err != nil {
+			log.Error("ws client connect to target server failed, ", err)
+			return err
+		}
+		log.Infof("ws conn %s init \n", cId)
 
 		err = server.Run()
 		client.Close() // close proxy client

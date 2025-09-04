@@ -13,6 +13,7 @@ type WsClient struct {
 	WriteChannel chan []byte
 	Client       *websocket.Conn
 	Ready        bool
+	doneChannel  *chan struct{}
 }
 
 func (c *WsClient) Close() {
@@ -26,7 +27,8 @@ func (c *WsClient) Close() {
 	log.Println("ws client close")
 }
 
-func NewWsClient(url string, requestHeader http.Header, readChannel chan []byte, writeChannel chan []byte) (*WsClient, error) {
+func NewWsClient(url string, requestHeader http.Header, readChannel chan []byte, writeChannel chan []byte,
+	doneChannel *chan struct{}) (*WsClient, error) {
 	log.Printf("new client init to %s \n", url)
 	c, _, err := websocket.DefaultDialer.Dial(url, requestHeader)
 	if err != nil {
@@ -39,25 +41,28 @@ func NewWsClient(url string, requestHeader http.Header, readChannel chan []byte,
 		WriteChannel: writeChannel, // receive from user and send it to remoteServer
 		Client:       c,
 		Ready:        true,
+		doneChannel:  doneChannel,
 	}
 
 	go func() { // receive from remote server and send it to user
 		for {
-			if !wsClient.Ready {
-				//close(wsClient.ReadChannel) // 发送端来关闭channel，接收端避免操作channel
-				//log.Printf("close channel")
-				return
-			}
-			mt, message, err := c.ReadMessage()
-			log.Printf("receive remote server : %s, type: %v ,and ready to send it to user \n", message, mt)
-			if mt != -1 && len(message) > 0 && wsClient.Ready { // no frame
-				readChannel <- message // send it to remote server
-			}
 
+			mt, message, err := c.ReadMessage()
 			if err != nil {
 				log.Println("ws client read err:", err)
 				return
 			}
+
+			log.Printf("receive remote server : %s, type: %v ,and ready to send it to user \n", message, mt)
+			if mt != -1 && len(message) > 0 && wsClient.Ready { // no frame
+				select {
+				case <-*wsClient.doneChannel:
+					log.Info("Sender: Received shutdown signal. Exiting safely.")
+					return
+				case wsClient.ReadChannel <- message: // 向数据 channel 发送数据
+				}
+			}
+
 			time.Sleep(1)
 		}
 	}()

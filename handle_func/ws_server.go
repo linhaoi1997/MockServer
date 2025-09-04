@@ -15,6 +15,17 @@ type WsServer struct {
 	closed        bool
 	readChannel   *chan []byte
 	writeChannel  *chan []byte
+	doneChannel   chan struct{}
+}
+
+func (server *WsServer) SendMsgToUser(msg string) {
+	select {
+	case <-server.doneChannel:
+		log.Info("Sender: Received shutdown signal. Exiting safely.")
+		return
+	case *server.readChannel <- []byte(msg): // 向数据 channel 发送数据
+		return
+	}
 }
 
 func (server *WsServer) Run() error {
@@ -85,6 +96,7 @@ func (server *WsServer) Run() error {
 }
 
 func NewWsServer(wsConn *websocket.Conn, connId *string, remoteAddress *string, originUrl *url.URL, readChannel *chan []byte, writeChannel *chan []byte) *WsServer {
+	doneCh := make(chan struct{})
 	server := WsServer{
 		wsConn:        wsConn,
 		connId:        connId,
@@ -93,6 +105,7 @@ func NewWsServer(wsConn *websocket.Conn, connId *string, remoteAddress *string, 
 		closed:        false,
 		readChannel:   readChannel,
 		writeChannel:  writeChannel,
+		doneChannel:   doneCh,
 	}
 	ManageWsMap.AddServer(&server)
 	return &server
@@ -150,7 +163,7 @@ func (m *WsMap) SendMsgToChannel(remoteAddress string, msg string, cId string) {
 	servers := m.FindConn(remoteAddress, cId)
 	for _, server := range servers {
 		if server != nil {
-			*server.readChannel <- []byte(msg)
+			server.SendMsgToUser(msg)
 		}
 	}
 }
@@ -182,6 +195,7 @@ func (m *WsMap) DeleteServer(server *WsServer) {
 		return
 	} else {
 		server.closed = true
+		close(server.doneChannel)
 		close(*server.readChannel)
 		close(*server.writeChannel)
 		delete(m.wsMap[*server.remoteAddress], *server.connId)
